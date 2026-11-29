@@ -110,7 +110,8 @@ fn build_telemetry_json() -> String {
         "local-llm-linked"
     };
     format!(
-        "{{\"cloud_egress_bytes\":0,\"cpu_cores\":{cores},\"ram_total_gb\":{ram_gb},\"os\":\"{}\",\"arch\":\"{}\",\"uptime_s\":{up},\"unified_hf_repos\":{TOTAL_UNIFIED_HF_REPOS},\"local_llm_mode\":\"{mode}\",\"lora_lenses\":{}}}",
+        "{{\"version\":\"{}\",\"cloud_egress_bytes\":0,\"cpu_cores\":{cores},\"ram_total_gb\":{ram_gb},\"os\":\"{}\",\"arch\":\"{}\",\"uptime_s\":{up},\"unified_hf_repos\":{TOTAL_UNIFIED_HF_REPOS},\"local_llm_mode\":\"{mode}\",\"lora_lenses\":{}}}",
+        env!("CARGO_PKG_VERSION"),
         env::consts::OS,
         env::consts::ARCH,
         LATENT_LORA_LENSES.len()
@@ -283,11 +284,22 @@ fn handle_chat(body: &str) -> String {
     let lane = parse_lane(&lane_slug);
     let crisis = needs_crisis_support(&msg);
     let mono = compute_phx_monologue(lane, lens_mask, msg.as_bytes());
+    let (pos_mask, neg_mask) = mandala_64_masks(msg.as_bytes());
+    let mono_json = format!(
+        "{{\"seal\":\"0x{:016x}\",\"lens_mask\":{},\"tummo\":{},\"water\":{},\"info_gain_q16\":{},\"mandala_pos\":\"0x{:016x}\",\"mandala_neg\":\"0x{:016x}\"}}",
+        mono.seal_u64,
+        mono.lens_mask,
+        mono.tummo_u4,
+        mono.water_u4,
+        mono.info_gain_q16,
+        pos_mask,
+        neg_mask
+    );
 
     if crisis {
         let reply = "I hear that you are carrying something really heavy right now, and you don't have to face it alone. Because Kin runs 100% locally and isn't a clinician, please reach out to a real human right now:\n- US & Canada: Call or text 988 (24/7 Suicide & Crisis Lifeline)\n- UK: Call 111 or Samaritans 116 123\n- EU: Call 112\n- International: https://findahelpline.com\nIf you want, we can also take one slow breath together while you reach out.";
         return format!(
-            "{{\"lane\":\"{}\",\"crisis_support\":true,\"cloud_egress_bytes\":0,\"reply\":\"{}\"}}",
+            "{{\"lane\":\"{}\",\"crisis_support\":true,\"cloud_egress_bytes\":0,\"phx_monologue\":{mono_json},\"reply\":\"{}\"}}",
             lane.slug(),
             json_escape(reply)
         );
@@ -313,7 +325,7 @@ fn handle_chat(body: &str) -> String {
                     if let Ok(resp) = String::from_utf8(out.stdout) {
                         if let Some(content) = extract_json_field(&resp, "content") {
                             return format!(
-                                "{{\"lane\":\"{}\",\"crisis_support\":false,\"cloud_egress_bytes\":0,\"reply\":\"{}\"}}",
+                                "{{\"lane\":\"{}\",\"crisis_support\":false,\"cloud_egress_bytes\":0,\"phx_monologue\":{mono_json},\"reply\":\"{}\"}}",
                                 lane.slug(),
                                 json_escape(&content)
                             );
@@ -327,30 +339,25 @@ fn handle_chat(body: &str) -> String {
     // Sovereign offline fallback (zero cloud calls)
     let reply = match lane {
         CompanionLane::EverydayClarity => format!(
-            "[Kin · Everyday & Clarity · Offline]\nYou said: \"{}\"\n\nLet's look at this clearly:\n1. What is the single concrete decision or feeling at the center right now?\n2. What assumption can we stress-test instead of accepting on autopilot?\n(Set KIN_LOCAL_LLM_URL=http://127.0.0.1:11434/v1/chat/completions to bind your local PeetPedro/eightb weights.)",
+            "Let's look at \"{}\" clearly:\n1. What is the single concrete decision or feeling at the center right now?\n2. What assumption can we stress-test instead of accepting on autopilot?\n\n(Offline preview mode. Set KIN_LOCAL_LLM_URL=http://127.0.0.1:11434/v1/chat/completions to bind local PeetPedro/eightb weights.)",
             msg
         ),
         CompanionLane::SocraticEducation => format!(
-            "[Kin · Socratic Tutor · Offline]\nTopic: \"{}\"\nBefore I explain: how would you describe the core mechanism in one plain sentence, and where does your mental model feel fuzzy?",
+            "Before we unpack \"{}\": how would you explain the core mechanism in one plain sentence, and where does your mental model feel fuzzy?",
             msg
         ),
         CompanionLane::VoiceAndEdge => format!(
-            "[Kin · Voice & Edge · Offline]\nHeard: \"{}\". Ready for local Burn voice (`PeetPedro/aurora-8b-voice-burn-rl`) or 1.60 bpw edge weights.",
+            "Heard \"{}\". Ready for local Burn voice (PeetPedro/aurora-8b-voice-burn-rl) or 1.60 bpw edge weights on your device.",
             msg
         ),
         CompanionLane::DeepMindBuilder => format!(
-            "[Kin · Deep Mind & Code · Offline]\nTask: \"{}\"\nFirst principles check: what are the hard invariants (memory, latency, zero-float/no_std), and what is the smallest falsifiable test?",
+            "First-principles check for \"{}\": what are the hard invariants (memory, latency, zero-float / no_std), and what is the smallest falsifiable test?",
             msg
         ),
     };
     format!(
-        "{{\"lane\":\"{}\",\"crisis_support\":false,\"cloud_egress_bytes\":0,\"phx_monologue\":{{\"seal\":\"0x{:016x}\",\"lens_mask\":{},\"tummo\":{},\"water\":{},\"info_gain_q16\":{}}},\"reply\":\"{}\"}}",
+        "{{\"lane\":\"{}\",\"crisis_support\":false,\"cloud_egress_bytes\":0,\"phx_monologue\":{mono_json},\"reply\":\"{}\"}}",
         lane.slug(),
-        mono.seal_u64,
-        mono.lens_mask,
-        mono.tummo_u4,
-        mono.water_u4,
-        mono.info_gain_q16,
         json_escape(&reply)
     )
 }
@@ -466,7 +473,8 @@ fn handle_client(mut stream: TcpStream) {
     }
     let mut parts = req_line.split_whitespace();
     let method = parts.next().unwrap_or("GET");
-    let path = parts.next().unwrap_or("/");
+    let raw_path = parts.next().unwrap_or("/");
+    let path = raw_path.split('?').next().unwrap_or("/");
 
     let mut content_len: usize = 0;
     loop {
