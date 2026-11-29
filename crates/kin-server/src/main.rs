@@ -2,6 +2,8 @@
 //! `kin-server` — Pure-Rust, zero-dependency HTTP server for `kin.8b.is` / `kin.i1.is`.
 //! Zero Cloudflare, zero Python, zero Node, zero cloud telemetry.
 
+mod amd_worker;
+
 use std::env;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -108,8 +110,9 @@ fn build_telemetry_json() -> String {
     } else {
         "local-llm-linked"
     };
+    let amd_ready = amd_worker::amd_worker_ready();
     format!(
-        "{{\"cloud_egress_bytes\":0,\"cpu_cores\":{cores},\"ram_total_gb\":{ram_gb},\"os\":\"{}\",\"arch\":\"{}\",\"uptime_s\":{up},\"unified_hf_repos\":{TOTAL_UNIFIED_HF_REPOS},\"local_llm_mode\":\"{mode}\"}}",
+        "{{\"cloud_egress_bytes\":0,\"cpu_cores\":{cores},\"ram_total_gb\":{ram_gb},\"os\":\"{}\",\"arch\":\"{}\",\"uptime_s\":{up},\"unified_hf_repos\":{TOTAL_UNIFIED_HF_REPOS},\"local_llm_mode\":\"{mode}\",\"amd_worker_ready\":{amd_ready}}}",
         env::consts::OS,
         env::consts::ARCH
     )
@@ -374,6 +377,30 @@ fn handle_client(mut stream: TcpStream) {
         }
         ("POST", "/api/chat") => {
             let j = handle_chat(&body_str);
+            write_response(&mut stream, "200 OK", "application/json", j.as_bytes());
+        }
+        ("POST", "/api/worker/amd") => {
+            let model = extract_json_field(&body_str, "model")
+                .unwrap_or_else(|| amd_worker::DEFAULT_AMD_WORKER_MODEL.to_string());
+            let task = extract_json_field(&body_str, "task").unwrap_or_default();
+            let sys = "Caveman-Ultra background worker for kin.8b.is. Be terse, accurate, zero fluff.";
+            let j = match amd_worker::dispatch_amd_worker(
+                &model,
+                sys,
+                &task,
+                json_escape,
+                extract_json_field,
+            ) {
+                Ok(ans) => format!(
+                    "{{\"ok\":true,\"provider\":\"amd-tokenlab\",\"model\":\"{}\",\"output\":\"{}\"}}",
+                    json_escape(&model),
+                    json_escape(&ans)
+                ),
+                Err(err) => format!(
+                    "{{\"ok\":false,\"provider\":\"amd-tokenlab\",\"error\":\"{}\"}}",
+                    json_escape(&err)
+                ),
+            };
             write_response(&mut stream, "200 OK", "application/json", j.as_bytes());
         }
         ("POST", "/api/stripe/checkout") => {
