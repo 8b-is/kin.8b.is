@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
 <meta name="theme-color" content="#05080f" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2305080f'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%234ecdc4' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='10' fill='none' stroke='%23f39c12' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='3.5' fill='%232ecc71'/%3E%3C/svg%3E" />
 <title>ENTHEA · altered-states visual synthesizer &amp; sovereign lens</title>
 <style>
   :root{
@@ -313,6 +314,8 @@
   .q-lane[data-n="-1"]{background:#ff9f1c}
   .q-lane[data-n="0"]{background:#00e5ff}
   .osc-graph-stage{display:block;width:100%;height:78px;margin-top:4px;border-top:1px solid rgba(78,205,196,.18)}
+  #title a.kin-back{display:inline-block;margin-top:4px;font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--accent);text-decoration:none;opacity:.82}
+  #title a.kin-back:hover{opacity:1;color:#fff;text-decoration:underline}
   @media (prefers-reduced-motion: reduce){
     #title h1,#title h1::after,.tripbtn.live,#osc9000Deck{animation:none !important}
     .mode,.pill,.tg,.fab,.scenepad,.sub,.tripbtn,.gstep,.gbtn,#panelCollapse{transition:none !important}
@@ -324,6 +327,7 @@
 
 <div id="title">
   <h1 data-text="ENTHEA ∞">ENTHEA ∞</h1>
+  <a class="kin-back" href="/" onclick="event.stopPropagation()">← kin.8b.is</a>
 </div>
 
 <div id="phaseHUD">
@@ -1255,12 +1259,13 @@ vec3 oklch(float L, float C, float h){ return max(oklab2lin(vec3(L, C*cos(h), C*
 vec3 PAL(float t, int id){
   t=fract(t);
   float Lw = 0.5 + 0.34*cos(t*TAU - 1.0);   // lightness wave (~0.16..0.84) → dark voids + bright peaks
-  if(id==0) return oklch(Lw, 0.17, t*TAU);                                      // SPECTRAL (full wheel, tonal)
+  float noPurpleHue = mix(0.35, 4.35, 0.5 - 0.5*cos(t*TAU)); // ember→gold→emerald→cyan→cobalt (strict --id1-veto-purple)
+  if(id==0) return oklch(Lw, 0.17, noPurpleHue);                                // SPECTRAL (purple-vetoed full arc)
   if(id==1) return oklch(mix(0.30,0.86,t), 0.18, mix(0.45,3.85,t));            // CHAKRA ember→emerald→cyan
   if(id==2) return oklch(mix(0.14,0.96,t), mix(0.08,0.21,t), mix(0.10,1.60,t));// EMBER (deep coal→white-hot)
   if(id==3) return oklch(mix(0.16,0.88,t), 0.15, mix(3.20,4.35,t));            // OCEAN (abyss→teal)
   if(id==4) return oklch(mix(0.22,0.90,t), 0.16, mix(3.55,1.45,0.5+0.5*cos(t*TAU))); // SOLAR-GOLD (cyan↔amber)
-  if(id==5) return oklch(Lw*1.08, 0.23, t*TAU);                                 // DMT (high chroma, tonal)
+  if(id==5) return oklch(Lw*1.08, 0.23, noPurpleHue);                           // DMT (high chroma, purple-vetoed)
   if(id==6) return oklch(mix(0.03,0.92,pow(t,1.6)), 0.06+0.10*t, mix(0.7,1.1,t)); // NOIR (black→amber accent)
   if(id==7) return oklch(mix(0.05,0.82,t), mix(0.10,0.22,t), mix(3.40,2.20,t));   // NEBULA (abyss→cobalt/cyan/emerald)
   if(id==8) return oklch(mix(0.03,0.90,pow(t,1.3)), mix(0.10,0.25,t), mix(0.02,0.95,t)); // INFRARED
@@ -3606,7 +3611,10 @@ function applyTriadTelemetry(d) {
   }
 }
 
+const IS_LOCAL_HOST = location.hostname === '127.0.0.1' || location.hostname === 'localhost' || location.hostname === '[::1]';
+
 async function pollTriadBridge() {
+  if (!IS_LOCAL_HOST) return;
   try {
     const er = await fetch('http://127.0.0.1:8088/api/engine', { mode: 'cors' });
     if (er.ok) {
@@ -3626,16 +3634,13 @@ async function pollTriadBridge() {
       }
     }
   } catch (_) {}
-  for (const url of ['http://127.0.0.1:8088/api/triad.json', 'https://esp32.vaked.dev/api/triad.json']) {
-    try {
-      const r = await fetch(url, { mode: 'cors' });
-      if (r.ok) {
-        const j = await r.json();
-        applyTriadTelemetry(j);
-        return;
-      }
-    } catch (_) {}
-  }
+  try {
+    const r = await fetch('http://127.0.0.1:8088/api/triad.json', { mode: 'cors' });
+    if (r.ok) {
+      const j = await r.json();
+      applyTriadTelemetry(j);
+    }
+  } catch (_) {}
 }
 
 function detectBrowserSurface() {
@@ -3649,9 +3654,8 @@ async function connectTriadWebSerial() {
   const surface = detectBrowserSurface();
   if (!('serial' in navigator)) {
     try {
-      const res = await glassApiFetch('/v1/glass/status');
-      if (res && res.ok) {
-        const j = await res.json();
+      const j = await fetchGlassAPI('/v1/glass/status');
+      if (j) {
         flashHint(`⚡ ${surface}: serial bridged via :9120 (${j.hardware_lock || 'glass ready'})`);
         return;
       }
@@ -3955,9 +3959,8 @@ function coupleGlassToEnthea() {
 }
 
 async function fetchGlassAPI(path, opts) {
-  const bases = [];
-  if (location.protocol.startsWith('http')) bases.push('');
-  if (location.port !== '9120') bases.push('http://127.0.0.1:9120');
+  if (!IS_LOCAL_HOST) return null;
+  const bases = location.port === '9120' ? [''] : ['http://127.0.0.1:9120'];
   for (const base of bases) {
     try {
       const ctrl = new AbortController();
@@ -4523,13 +4526,12 @@ async function connectGlassEsp32Serial() {
   const surface = detectBrowserSurface();
   if (!('serial' in navigator)) {
     try {
-      const r = await glassApiFetch('/v1/glass/step', {
+      const j = await fetchGlassAPI('/v1/glass/step', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ sync_source: 'esp32_bridge', phase_invert: SMART_GLASS.phaseInvert })
       });
-      if (r && r.ok) {
-        const j = await r.json();
+      if (j) {
         const tele = document.getElementById('glassTelemetry');
         if (tele) tele.textContent = JSON.stringify({ surface, serial_bridge: ':9120/v1/glass/step', step: j }, null, 2);
         flashHint(`⚡ ${surface}: bridged ESP32 120Hz pulse via :9120 + Screen Strobe`);
@@ -4908,8 +4910,9 @@ async function initOsc9000Engine() {
   let lastSnapshot = null;
 
   async function refreshSkyDelta2() {
+    if (!IS_LOCAL_HOST) return;
     try {
-      const base = location.origin.startsWith('http://127.0.0.1') ? '' : 'http://127.0.0.1:9120';
+      const base = location.port === '9120' ? '' : 'http://127.0.0.1:9120';
       const resp = await fetch(base + '/v1/clock/triad');
       if (!resp.ok) return;
       const doc = await resp.json();
@@ -5048,8 +5051,9 @@ async function initOsc9000Engine() {
   document.getElementById('btnOscRec')?.addEventListener('click', async () => {
     if (!lastSnapshot) renderOsc(false);
     sigEl.textContent = `REC ${lastSnapshot.sealHex} (${lastSnapshot.freqHz} Hz) queued`;
+    if (!IS_LOCAL_HOST) return;
     try {
-      const base = location.origin.startsWith('http://127.0.0.1') ? '' : 'http://127.0.0.1:9120';
+      const base = location.port === '9120' ? '' : 'http://127.0.0.1:9120';
       await fetch(base + '/v1/osc/status');
     } catch (_) {}
   });

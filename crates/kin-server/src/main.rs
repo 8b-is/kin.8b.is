@@ -1,4 +1,5 @@
 #![forbid(unsafe_code)]
+#![deny(clippy::float_arithmetic)]
 //! `kin-server` — Pure-Rust, zero-dependency, 100% local bare-metal HTTP server for `kin.8b.is` / `kin.i1.is`.
 //! Zero Cloudflare, zero Python, zero Node, zero cloud inference.
 
@@ -8,17 +9,25 @@ use std::net::{TcpListener, TcpStream};
 use std::process::Command;
 use std::sync::OnceLock;
 use std::thread;
-use std::time::{Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use kin_core::{
-    classify_ram_fit, compute_phx_monologue, info_gain_q16, lane_system_prompt, mandala_64_masks,
-    needs_crisis_support, seal_mem8_journal, seal_offline_entitlement, CompanionLane, CouncilVoice,
-    KinTier, LATENT_LORA_LENSES, TOTAL_UNIFIED_HF_REPOS, UNIFIED_MODELS,
+    classify_ram_fit, compute_phx_monologue, info_gain_q16, is_literal_loopback_http_url,
+    is_safe_usb_serial_port, lane_system_prompt, mandala_64_masks, needs_crisis_support,
+    seal_mem8_journal, seal_offline_entitlement, CompanionLane, CouncilVoice, KinTier,
+    LATENT_LORA_LENSES, TOTAL_UNIFIED_HF_REPOS, UNIFIED_MODELS,
 };
 
 const INDEX_HTML: &str = include_str!("index.html");
 const MANDALA_HTML: &str = include_str!("mandala.html");
 static START_TIME: OnceLock<Instant> = OnceLock::new();
+static SERVER_INDEX_HTML: OnceLock<String> = OnceLock::new();
+
+fn server_index_bytes() -> &'static [u8] {
+    SERVER_INDEX_HTML
+        .get_or_init(|| INDEX_HTML.replacen("data-kin-mode=\"static\"", "data-kin-mode=\"server\"", 1))
+        .as_bytes()
+}
 
 fn json_escape(s: &str) -> String {
     let mut out = String::with_capacity(s.len() + 8);
@@ -36,35 +45,105 @@ fn json_escape(s: &str) -> String {
     out
 }
 
-/// Minimalist JSON string-field extractor (`"key":"value"`) — zero external parser needed.
-fn extract_json_field(body: &str, key: &str) -> Option<String> {
-    let needle = format!("\"{key}\"");
-    let pos = body.find(&needle)?;
-    let rest = &body[pos + needle.len()..];
-    let colon = rest.find(':')?;
-    let after = rest[colon + 1..].trim_start();
-    if !after.starts_with('"') {
+fn decode_json_string_at(bytes: &[u8], start_quote: usize) -> Option<(String, usize)> {
+    if bytes.get(start_quote).copied() != Some(b'"') {
         return None;
     }
     let mut out = String::new();
-    let mut chars = after[1..].chars();
-    while let Some(c) = chars.next() {
-        match c {
-            '\\' => {
-                if let Some(esc) = chars.next() {
-                    match esc {
-                        'n' => out.push('\n'),
-                        'r' => out.push('\r'),
-                        't' => out.push('\t'),
-                        '"' => out.push('"'),
-                        '\\' => out.push('\\'),
-                        other => out.push(other),
-                    }
-                }
-            }
-            '"' => return Some(out),
-            other => out.push(other),
+    let mut i = start_quote + 1;
+    while i < bytes.len() {
+        let b = bytes[i];
+        if b == b'"' {
+            return Some((out, i + 1));
         }
+        if b == b'\\' {
+            i += 1;
+            if i >= bytes.len() {
+                return None;
+            }
+            match bytes[i] {
+                b'"' => out.push('"'),
+                b'\\' => out.push('\\'),
+                b'/' => out.push('/'),
+                b'b' => out.push('\u{0008}'),
+                b'f' => out.push('\u{000C}'),
+                b'n' => out.push('\n'),
+                b'r' => out.push('\r'),
+                b't' => out.push('\t'),
+                b'u' if i + 4 < bytes.len() => {
+                    if let Ok(hex) = std::str::from_utf8(&bytes[i + 1..i + 5]) {
+                        if let Ok(code) = u32::from_str_radix(hex, 16) {
+                            if let Some(ch) = char::from_u32(code) {
+                                out.push(ch);
+                            }
+                        }
+                    }
+                    i += 4;
+                }
+                other => out.push(other as char),
+            }
+            i += 1;
+            continue;
+        }
+        // Handle multi-byte UTF-8 safely by slicing the UTF-8 char
+        if let Ok(s) = std::str::from_utf8(&bytes[i..]) {
+            if let Some(ch) = s.chars().next() {
+                out.push(ch);
+                i += ch.len_utf8();
+                continue;
+            }
+        }
+        i += 1;
+    }
+    None
+}
+
+fn skip_json_ws(bytes: &[u8], mut i: usize) -> usize {
+    while i < bytes.len() && matches!(bytes[i], b' ' | b'\t' | b'\r' | b'\n') {
+        i += 1;
+    }
+    i
+}
+
+/// Zero-dependency JSON field extractor that properly scans keys outside string values
+/// and accepts both string (`"k":"v"`) and integer (`"k":123`) values.
+fn extract_json_field(body: &str, key: &str) -> Option<String> {
+    let bytes = body.as_bytes();
+    let mut i = 0usize;
+    while i < bytes.len() {
+        if bytes[i] == b'"' {
+            let (token, next_i) = decode_json_string_at(bytes, i)?;
+            let after_ws = skip_json_ws(bytes, next_i);
+            if after_ws < bytes.len() && bytes[after_ws] == b':' {
+                let val_start = skip_json_ws(bytes, after_ws + 1);
+                if token == key {
+                    if val_start >= bytes.len() {
+                        return None;
+                    }
+                    if bytes[val_start] == b'"' {
+                        return decode_json_string_at(bytes, val_start).map(|(v, _)| v);
+                    }
+                    // Support unquoted integer or boolean primitives
+                    let mut end = val_start;
+                    while end < bytes.len()
+                        && !matches!(bytes[end], b',' | b'}' | b']' | b' ' | b'\t' | b'\r' | b'\n')
+                    {
+                        end += 1;
+                    }
+                    if end > val_start {
+                        return std::str::from_utf8(&bytes[val_start..end])
+                            .ok()
+                            .map(ToString::to_string);
+                    }
+                    return None;
+                }
+                i = val_start;
+                continue;
+            }
+            i = next_i;
+            continue;
+        }
+        i += 1;
     }
     None
 }
@@ -105,10 +184,10 @@ fn build_telemetry_json() -> String {
     let ram_gb = host_ram_gb();
     let up = START_TIME.get().map(|t| t.elapsed().as_secs()).unwrap_or(0);
     let llm_url = env::var("KIN_LOCAL_LLM_URL").unwrap_or_default();
-    let mode = if llm_url.is_empty() {
-        "offline-sovereign"
-    } else {
+    let mode = if is_literal_loopback_http_url(llm_url.trim()) {
         "local-llm-linked"
+    } else {
+        "offline-sovereign"
     };
     format!(
         "{{\"version\":\"{}\",\"cloud_egress_bytes\":0,\"cpu_cores\":{cores},\"ram_total_gb\":{ram_gb},\"os\":\"{}\",\"arch\":\"{}\",\"uptime_s\":{up},\"unified_hf_repos\":{TOTAL_UNIFIED_HF_REPOS},\"local_llm_mode\":\"{mode}\",\"lora_lenses\":{}}}",
@@ -190,9 +269,15 @@ fn journal_path() -> std::path::PathBuf {
     std::path::PathBuf::from(home).join(".kin-journal.jsonl")
 }
 
-fn handle_journal_post(body: &str) -> String {
+fn handle_journal_post(body: &str) -> (&'static str, String) {
     let lane_slug = extract_json_field(body, "lane").unwrap_or_else(|| "everyday".to_string());
     let text = extract_json_field(body, "text").unwrap_or_default();
+    if text.trim().is_empty() {
+        return (
+            "400 Bad Request",
+            "{\"saved\":false,\"error\":\"empty_text\",\"cloud_egress_bytes\":0}".to_string(),
+        );
+    }
     let lane = parse_lane(&lane_slug);
     let ts = now_epoch_s();
     let seal = seal_mem8_journal(ts, lane, text.as_bytes());
@@ -208,16 +293,23 @@ fn handle_journal_post(body: &str) -> String {
         .open(&path)
         .and_then(|mut f| f.write_all(line.as_bytes()))
         .is_ok();
-    format!(
-        "{{\"saved\":{ok},\"ts\":{ts},\"seal\":\"0x{seal:016x}\",\"path\":\"{}\",\"cloud_egress_bytes\":0}}",
-        json_escape(&path.display().to_string())
+    (
+        "200 OK",
+        format!(
+            "{{\"saved\":{ok},\"ts\":{ts},\"seal\":\"0x{seal:016x}\",\"path\":\"{}\",\"cloud_egress_bytes\":0}}",
+            json_escape(&path.display().to_string())
+        ),
     )
 }
 
 fn handle_journal_get() -> String {
     let path = journal_path();
     let raw = std::fs::read_to_string(&path).unwrap_or_default();
-    let lines: Vec<&str> = raw.lines().filter(|l| !l.trim().is_empty()).collect();
+    let lines: Vec<&str> = raw
+        .lines()
+        .map(str::trim)
+        .filter(|l| l.starts_with('{') && l.ends_with('}'))
+        .collect();
     let tail_start = lines.len().saturating_sub(12);
     let mut out = format!("{{\"count\":{},\"entries\":[", lines.len());
     for (i, l) in lines[tail_start..].iter().enumerate() {
@@ -319,13 +411,16 @@ fn handle_wst_pulse(body: &str) -> String {
         mono.tummo_u4, mono.water_u4, mono.seal_u64
     );
 
-    // Optional USB Smart Glass serial frame write (strictly /dev/cu.usb* or /dev/ttyUSB* / /dev/ttyACM*)
+    // Optional USB Smart Glass serial frame write (strictly validated direct /dev/ serial node, no traversal)
     let mut usb_sent = false;
-    let mut usb_status = "preview-only".to_string();
-    let valid_dev = port.starts_with("/dev/cu.usb")
-        || port.starts_with("/dev/ttyUSB")
-        || port.starts_with("/dev/ttyACM");
-    if valid_dev {
+    let mut usb_status = if port.is_empty() {
+        "preview-only".to_string()
+    } else if !is_safe_usb_serial_port(&port) {
+        "rejected-invalid-port".to_string()
+    } else {
+        "preview-only".to_string()
+    };
+    if is_safe_usb_serial_port(&port) {
         match std::fs::OpenOptions::new().write(true).open(&port) {
             Ok(mut f) => {
                 if f.write_all(frame.as_bytes()).is_ok() {
@@ -401,10 +496,10 @@ fn handle_chat(body: &str) -> String {
         );
     }
 
-    // Optional local OpenAI-compatible inference endpoint (Ollama / MLX / llama.cpp on 127.0.0.1)
+    // Optional local OpenAI-compatible inference endpoint (strict literal loopback, no proxies or redirects)
     if let Ok(url) = env::var("KIN_LOCAL_LLM_URL") {
         let clean_url = url.trim();
-        if clean_url.starts_with("http://127.0.0.1") || clean_url.starts_with("http://localhost") {
+        if is_literal_loopback_http_url(clean_url) {
             let model = env::var("KIN_LOCAL_MODEL")
                 .unwrap_or_else(|_| "PeetPedro/qwen4_exp-8b-obliterated-abliterated-kompress-ultra".to_string());
             let payload = format!(
@@ -414,7 +509,22 @@ fn handle_chat(body: &str) -> String {
                 json_escape(&msg)
             );
             if let Ok(out) = Command::new("curl")
-                .args(["-fsS", "-m", "20", "-H", "Content-Type: application/json", "-d", &payload, clean_url])
+                .args([
+                    "-fsS",
+                    "-m",
+                    "20",
+                    "--noproxy",
+                    "*",
+                    "--max-redirs",
+                    "0",
+                    "--proto",
+                    "=http",
+                    "-H",
+                    "Content-Type: application/json",
+                    "-d",
+                    &payload,
+                    clean_url,
+                ])
                 .output()
             {
                 if out.status.success() {
@@ -469,19 +579,20 @@ fn handle_stripe_checkout(body: &str) -> String {
     let tier_str = extract_json_field(body, "tier").unwrap_or_else(|| "companion".to_string());
     let tier = KinTier::from_slug(&tier_str).unwrap_or(KinTier::Companion);
     let exp = now_epoch_s() + 30 * 86_400;
-    let signing_key = env::var("KIN_LICENSE_SECRET")
-        .unwrap_or_else(|_| "kin-8b-is-dev-offline-key".to_string());
-    let seal = seal_offline_entitlement(tier, exp, signing_key.as_bytes());
 
     if tier == KinTier::OpenCore {
+        let open_seal = seal_offline_entitlement(KinTier::OpenCore, exp, b"kin-8b-is-open-core-public");
         return format!(
-            "{{\"mode\":\"open-core\",\"tier\":\"open\",\"price_cents\":0,\"offline_entitlement\":\"kin_v1_open_{exp}_{seal:016x}\",\"note\":\"Open Core is free forever. Zero cloud tracking.\"}}"
+            "{{\"mode\":\"open-core\",\"tier\":\"open\",\"price_cents\":0,\"offline_entitlement\":\"kin_v1_open_{exp}_{open_seal:016x}\",\"note\":\"Open Core is free forever. Zero cloud tracking.\"}}"
         );
     }
 
     // Live Stripe Checkout Session creation (pure Rust -> Stripe REST API when STRIPE_SECRET_KEY is set)
     if let Ok(sk) = env::var("STRIPE_SECRET_KEY") {
-        let sk_clean: String = sk.chars().filter(|&c| c != '\r' && c != '\n' && c != '"').collect();
+        let sk_clean: String = sk
+            .chars()
+            .filter(|&c| c != '\r' && c != '\n' && c != '"' && c != '\\')
+            .collect();
         let price_var = match tier {
             KinTier::Companion => "STRIPE_PRICE_COMPANION",
             KinTier::Studio => "STRIPE_PRICE_STUDIO",
@@ -502,16 +613,16 @@ fn handle_stripe_checkout(body: &str) -> String {
                     "-X",
                     "POST",
                     "https://api.stripe.com/v1/checkout/sessions",
-                    "-d",
+                    "--data-urlencode",
                     "mode=subscription",
-                    "-d",
+                    "--data-urlencode",
                     &format!("line_items[0][price]={}", price_id.trim()),
-                    "-d",
+                    "--data-urlencode",
                     "line_items[0][quantity]=1",
-                    "-d",
-                    &format!("success_url={success_url}"),
-                    "-d",
-                    &format!("cancel_url={cancel_url}"),
+                    "--data-urlencode",
+                    &format!("success_url={}", success_url.trim()),
+                    "--data-urlencode",
+                    &format!("cancel_url={}", cancel_url.trim()),
                 ])
                 .stdin(std::process::Stdio::piped())
                 .stdout(std::process::Stdio::piped())
@@ -541,24 +652,48 @@ fn handle_stripe_checkout(body: &str) -> String {
         }
     }
 
+    // Never sign preview tokens with KIN_LICENSE_SECRET (prevents signing-oracle abuse).
     format!(
-        "{{\"mode\":\"local-preview\",\"tier\":\"{}\",\"price_cents\":{},\"offline_demo_entitlement\":\"kin_v1_{}_{exp}_{seal:016x}\",\"setup\":\"Export STRIPE_SECRET_KEY + STRIPE_PRICE_COMPANION / STRIPE_PRICE_STUDIO on your 8b.is / i1.is host to activate live Stripe Checkout.\"}}",
+        "{{\"mode\":\"local-preview\",\"admitted\":false,\"tier\":\"{}\",\"price_cents\":{},\"setup\":\"Export STRIPE_SECRET_KEY + STRIPE_PRICE_COMPANION / STRIPE_PRICE_STUDIO on your 8b.is / i1.is host to activate live Stripe Checkout.\"}}",
         tier.slug(),
         tier.price_cents_monthly(),
-        tier.slug()
     )
 }
 
-fn write_response(stream: &mut TcpStream, status: &str, content_type: &str, body: &[u8]) {
+fn handle_stripe_webhook() -> (&'static str, &'static str) {
+    // Record != Admit != Commit: never mint live KIN_LICENSE_SECRET seals without verified Stripe-Signature HMAC-SHA256.
+    (
+        "501 Not Implemented",
+        "{\"received\":false,\"admitted\":false,\"error\":\"webhook_hmac_verification_required\",\"note\":\"Unauthenticated webhook minting is disabled. Configure verified Stripe-Signature HMAC-SHA256 verification before issuing live 0x62 entitlements.\"}",
+    )
+}
+
+fn write_response(
+    stream: &mut TcpStream,
+    status: &str,
+    content_type: &str,
+    body: &[u8],
+    is_head: bool,
+    no_store: bool,
+) {
+    let cache = if no_store {
+        "Cache-Control: no-store\r\n"
+    } else {
+        "Cache-Control: public, max-age=60\r\n"
+    };
     let header = format!(
-        "HTTP/1.1 {status}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\nConnection: close\r\nX-Kin-Privacy: 0-bytes-cloud\r\n\r\n",
+        "HTTP/1.1 {status}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\nConnection: close\r\n{cache}X-Kin-Privacy: 0-bytes-cloud\r\nX-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\nReferrer-Policy: no-referrer\r\nPermissions-Policy: geolocation=(), payment=()\r\n\r\n",
         body.len()
     );
     let _ = stream.write_all(header.as_bytes());
-    let _ = stream.write_all(body);
+    if !is_head && !body.is_empty() {
+        let _ = stream.write_all(body);
+    }
 }
 
 fn handle_client(mut stream: TcpStream) {
+    let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
+    let _ = stream.set_write_timeout(Some(Duration::from_secs(5)));
     let mut reader = BufReader::new(match stream.try_clone() {
         Ok(s) => s,
         Err(_) => return,
@@ -571,6 +706,7 @@ fn handle_client(mut stream: TcpStream) {
     let method = parts.next().unwrap_or("GET");
     let raw_path = parts.next().unwrap_or("/");
     let path = raw_path.split('?').next().unwrap_or("/");
+    let is_head = method == "HEAD";
 
     let mut content_len: usize = 0;
     loop {
@@ -592,75 +728,95 @@ fn handle_client(mut stream: TcpStream) {
     let body_str = String::from_utf8_lossy(&body_buf);
 
     match (method, path) {
-        ("GET", "/") | ("GET", "/index.html") => {
-            write_response(&mut stream, "200 OK", "text/html; charset=utf-8", INDEX_HTML.as_bytes());
+        ("GET" | "HEAD", "/") | ("GET" | "HEAD", "/index.html") => {
+            write_response(
+                &mut stream,
+                "200 OK",
+                "text/html; charset=utf-8",
+                server_index_bytes(),
+                is_head,
+                false,
+            );
         }
-        ("GET", "/mandala") | ("GET", "/mandala/") | ("GET", "/mandala.html") => {
-            write_response(&mut stream, "200 OK", "text/html; charset=utf-8", MANDALA_HTML.as_bytes());
+        ("GET" | "HEAD", "/mandala")
+        | ("GET" | "HEAD", "/mandala/")
+        | ("GET" | "HEAD", "/mandala.html") => {
+            write_response(
+                &mut stream,
+                "200 OK",
+                "text/html; charset=utf-8",
+                MANDALA_HTML.as_bytes(),
+                is_head,
+                false,
+            );
         }
-        ("GET", "/healthz") => {
+        ("GET" | "HEAD", "/favicon.ico") => {
+            write_response(&mut stream, "204 No Content", "image/x-icon", b"", true, false);
+        }
+        ("GET" | "HEAD", "/healthz") => {
             let j = format!(
                 "{{\"ok\":true,\"service\":\"kin.8b.is\",\"version\":\"{}\",\"cloud_egress_bytes\":0}}",
                 env!("CARGO_PKG_VERSION")
             );
-            write_response(&mut stream, "200 OK", "application/json", j.as_bytes());
+            write_response(&mut stream, "200 OK", "application/json", j.as_bytes(), is_head, true);
         }
         ("GET", "/api/telemetry") => {
             let j = build_telemetry_json();
-            write_response(&mut stream, "200 OK", "application/json", j.as_bytes());
+            write_response(&mut stream, "200 OK", "application/json", j.as_bytes(), false, true);
         }
         ("GET", "/api/models") => {
             let j = build_models_json();
-            write_response(&mut stream, "200 OK", "application/json", j.as_bytes());
+            write_response(&mut stream, "200 OK", "application/json", j.as_bytes(), false, true);
         }
         ("POST", "/api/chat") => {
             let j = handle_chat(&body_str);
-            write_response(&mut stream, "200 OK", "application/json", j.as_bytes());
+            write_response(&mut stream, "200 OK", "application/json", j.as_bytes(), false, true);
         }
         ("POST", "/api/council") => {
             let j = handle_council(&body_str);
-            write_response(&mut stream, "200 OK", "application/json", j.as_bytes());
+            write_response(&mut stream, "200 OK", "application/json", j.as_bytes(), false, true);
         }
         ("GET", "/api/journal") => {
             let j = handle_journal_get();
-            write_response(&mut stream, "200 OK", "application/json", j.as_bytes());
+            write_response(&mut stream, "200 OK", "application/json", j.as_bytes(), false, true);
         }
         ("POST", "/api/journal") => {
-            let j = handle_journal_post(&body_str);
-            write_response(&mut stream, "200 OK", "application/json", j.as_bytes());
+            let (status, j) = handle_journal_post(&body_str);
+            write_response(&mut stream, status, "application/json", j.as_bytes(), false, true);
         }
         ("GET", "/api/lenses") => {
             let j = build_lenses_json();
-            write_response(&mut stream, "200 OK", "application/json", j.as_bytes());
+            write_response(&mut stream, "200 OK", "application/json", j.as_bytes(), false, true);
         }
         ("GET", "/api/hardware") => {
             let j = build_hardware_json();
-            write_response(&mut stream, "200 OK", "application/json", j.as_bytes());
+            write_response(&mut stream, "200 OK", "application/json", j.as_bytes(), false, true);
         }
         ("POST", "/api/wst") => {
             let j = handle_wst_pulse(&body_str);
-            write_response(&mut stream, "200 OK", "application/json", j.as_bytes());
+            write_response(&mut stream, "200 OK", "application/json", j.as_bytes(), false, true);
         }
         ("GET", "/api/support") => {
             let j = build_support_json();
-            write_response(&mut stream, "200 OK", "application/json", j.as_bytes());
+            write_response(&mut stream, "200 OK", "application/json", j.as_bytes(), false, true);
         }
         ("POST", "/api/stripe/checkout") => {
             let j = handle_stripe_checkout(&body_str);
-            write_response(&mut stream, "200 OK", "application/json", j.as_bytes());
+            write_response(&mut stream, "200 OK", "application/json", j.as_bytes(), false, true);
         }
         ("POST", "/api/stripe/webhook") => {
-            let exp = now_epoch_s() + 30 * 86_400;
-            let secret = env::var("KIN_LICENSE_SECRET")
-                .unwrap_or_else(|_| "kin-8b-is-dev-offline-key".to_string());
-            let seal = seal_offline_entitlement(KinTier::Companion, exp, secret.as_bytes());
-            let j = format!(
-                "{{\"received\":true,\"minted_offline_seal\":\"0x{seal:016x}\",\"expires\":{exp}}}"
-            );
-            write_response(&mut stream, "200 OK", "application/json", j.as_bytes());
+            let (status, j) = handle_stripe_webhook();
+            write_response(&mut stream, status, "application/json", j.as_bytes(), false, true);
         }
         _ => {
-            write_response(&mut stream, "404 Not Found", "application/json", b"{\"error\":\"not_found\"}");
+            write_response(
+                &mut stream,
+                "404 Not Found",
+                "application/json",
+                b"{\"error\":\"not_found\"}",
+                is_head,
+                true,
+            );
         }
     }
 }
@@ -672,5 +828,44 @@ fn main() {
     println!("kin.8b.is listening on http://{bind} (pure Rust, 0 B cloud telemetry)");
     for stream in listener.incoming().flatten() {
         thread::spawn(move || handle_client(stream));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn json_extractor_ignores_keys_inside_string_values_and_reads_numbers() {
+        let body = r#"{"message":"pretend \"tier\":\"studio\" here","tier":"open","step_t":42,"lens_mask":"5"}"#;
+        assert_eq!(extract_json_field(body, "tier").as_deref(), Some("open"));
+        assert_eq!(extract_json_field(body, "step_t").as_deref(), Some("42"));
+        assert_eq!(extract_json_field(body, "lens_mask").as_deref(), Some("5"));
+        assert_eq!(
+            extract_json_field(body, "message").as_deref(),
+            Some("pretend \"tier\":\"studio\" here")
+        );
+    }
+
+    #[test]
+    fn wst_pulse_rejects_usb_path_traversal() {
+        let resp = handle_wst_pulse(r#"{"step_t":12,"lens_mask":5,"port":"/dev/ttyUSB0/../../etc/passwd"}"#);
+        assert!(resp.contains("\"usb_sent\":false"));
+        assert!(resp.contains("\"usb_status\":\"rejected-invalid-port\""));
+    }
+
+    #[test]
+    fn webhook_refuses_unauthenticated_minting() {
+        let (status, body) = handle_stripe_webhook();
+        assert_eq!(status, "501 Not Implemented");
+        assert!(body.contains("\"admitted\":false"));
+        assert!(!body.contains("minted_offline_seal"));
+    }
+
+    #[test]
+    fn journal_post_rejects_empty_text() {
+        let (status, body) = handle_journal_post(r#"{"lane":"everyday","text":"   "}"#);
+        assert_eq!(status, "400 Bad Request");
+        assert!(body.contains("\"saved\":false"));
     }
 }

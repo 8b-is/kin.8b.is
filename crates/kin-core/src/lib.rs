@@ -25,6 +25,17 @@ pub enum CompanionLane {
 impl CompanionLane {
     #[inline]
     #[must_use]
+    pub const fn code(self) -> u8 {
+        match self {
+            Self::EverydayClarity => 1,
+            Self::SocraticEducation => 2,
+            Self::VoiceAndEdge => 3,
+            Self::DeepMindBuilder => 4,
+        }
+    }
+
+    #[inline]
+    #[must_use]
     pub const fn slug(self) -> &'static str {
         match self {
             Self::EverydayClarity => "everyday",
@@ -194,6 +205,21 @@ pub enum KinTier {
     Studio,
 }
 
+#[inline]
+const fn bytes_eq(a: &[u8], b: &[u8]) -> bool {
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut i = 0usize;
+    while i < a.len() {
+        if a[i] != b[i] {
+            return false;
+        }
+        i += 1;
+    }
+    true
+}
+
 impl KinTier {
     #[inline]
     #[must_use]
@@ -219,11 +245,11 @@ impl KinTier {
     #[must_use]
     pub const fn from_slug(s: &str) -> Option<Self> {
         let b = s.as_bytes();
-        if b.len() == 4 && b[0] == b'o' && b[1] == b'p' && b[2] == b'e' && b[3] == b'n' {
+        if bytes_eq(b, b"open") {
             Some(Self::OpenCore)
-        } else if b.len() == 9 && b[0] == b'c' && b[1] == b'o' && b[2] == b'm' && b[8] == b'n' {
+        } else if bytes_eq(b, b"companion") {
             Some(Self::Companion)
-        } else if b.len() == 6 && b[0] == b's' && b[1] == b't' && b[2] == b'u' && b[5] == b'o' {
+        } else if bytes_eq(b, b"studio") {
             Some(Self::Studio)
         } else {
             None
@@ -405,27 +431,32 @@ pub const fn mandala_64_masks(bytes: &[u8]) -> (u64, u64) {
 
 /// `Information-Gain-Sampler` + `AutoTemp` integer epistemic objective (`J_IG = IG - C` in Q16, `FP_OPS = 0`).
 /// Positive `J_IG` recommends a Socratic clarifying question; non-positive recommends direct action.
+/// Uses overflow-safe saturating integer arithmetic.
 #[inline]
 #[must_use]
 pub const fn info_gain_q16(text_bytes: &[u8]) -> i32 {
-    let len = text_bytes.len() as i32;
     let mut q_marks: i32 = 0;
     let mut i = 0usize;
     while i < text_bytes.len() {
         if text_bytes[i] == b'?' {
-            q_marks += 1;
+            q_marks = q_marks.saturating_add(1);
         }
         i += 1;
     }
     // Higher novelty when short/ambiguous or multi-question; lower cost when concise
-    let ig = (q_marks * 16_384) + if len < 48 { 24_576 } else { 8_192 };
-    let raw_cost = len * 128;
-    let cost = if len > 160 || raw_cost > 24_576 {
+    let base_ig: i32 = if text_bytes.len() < 48 { 24_576 } else { 8_192 };
+    let ig = q_marks.saturating_mul(16_384).saturating_add(base_ig);
+    let cost: i32 = if text_bytes.len() >= 192 {
         24_576
     } else {
-        raw_cost
+        let raw_cost = (text_bytes.len() as i32).saturating_mul(128);
+        if text_bytes.len() > 160 || raw_cost > 24_576 {
+            24_576
+        } else {
+            raw_cost
+        }
     };
-    ig - cost
+    ig.saturating_sub(cost)
 }
 
 /// `smart-tree` MEM8 + `llm-belie-fs` local journal wave seal (`0x62` high byte, `FP_OPS = 0`).
@@ -434,7 +465,7 @@ pub const fn info_gain_q16(text_bytes: &[u8]) -> i32 {
 pub const fn seal_mem8_journal(epoch_s: u64, lane: CompanionLane, text: &[u8]) -> u64 {
     let mut h = fnv1a_64(text);
     h ^= epoch_s.wrapping_mul(0x9E37_79B9_7F4A_7C15);
-    h ^= lane.slug().len() as u64;
+    h ^= lane.code() as u64;
     h = h.wrapping_mul(0x0100_0000_01b3);
     ((PHX_SEAL_BYTE as u64) << 56) | (h & 0x00FF_FFFF_FFFF_FFFF)
 }
@@ -528,7 +559,7 @@ pub const fn compute_phx_monologue(lane: CompanionLane, lens_mask: u8, prompt: &
     let mut h = fnv1a_64(prompt);
     h ^= (lens_mask as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15);
     h ^= ((tummo as u64) << 4) | (water as u64);
-    h ^= lane.slug().len() as u64;
+    h ^= lane.code() as u64;
     h = h.wrapping_mul(0x0100_0000_01b3);
     let seal_u64 = ((PHX_SEAL_BYTE as u64) << 56) | (h & 0x00FF_FFFF_FFFF_FFFF);
     PhxMonologueSummary {
@@ -538,6 +569,105 @@ pub const fn compute_phx_monologue(lane: CompanionLane, lens_mask: u8, prompt: &
         water_u4: water,
         info_gain_q16: ig,
     }
+}
+
+#[inline]
+const fn valid_port_bytes(port: &[u8]) -> bool {
+    if port.is_empty() || port.len() > 5 {
+        return false;
+    }
+    let mut val: u32 = 0;
+    let mut i = 0usize;
+    while i < port.len() {
+        let b = port[i];
+        if b < b'0' || b > b'9' {
+            return false;
+        }
+        val = val * 10 + (b - b'0') as u32;
+        i += 1;
+    }
+    val >= 1 && val <= 65_535
+}
+
+/// Strict literal-loopback HTTP URL validator (`FP_OPS = 0`, `#![no_std]`).
+/// Accepts only `http://127.0.0.1[:port][/...]`, `http://localhost[:port][/...]`,
+/// or `http://[::1][:port][/...]`. Rejects userinfo (`@`), host suffixes (`127.0.0.1.evil.com`),
+/// control/whitespace bytes, backslashes, and non-HTTP schemes.
+#[must_use]
+pub fn is_literal_loopback_http_url(url: &str) -> bool {
+    let b = url.as_bytes();
+    if b.len() < 8 || !bytes_eq(&b[..7], b"http://") {
+        return false;
+    }
+    let rest = &b[7..];
+    let mut i = 0usize;
+    let mut auth_end = rest.len();
+    while i < rest.len() {
+        let c = rest[i];
+        if c <= 0x20 || c == 0x7f || c == b'\\' {
+            return false;
+        }
+        if auth_end == rest.len() && (c == b'/' || c == b'?' || c == b'#') {
+            auth_end = i;
+        }
+        i += 1;
+    }
+    let auth = &rest[..auth_end];
+    if auth.is_empty() {
+        return false;
+    }
+    // Reject userinfo (`user@host`) or unexpected delimiters inside authority
+    let mut j = 0usize;
+    while j < auth.len() {
+        if auth[j] == b'@' {
+            return false;
+        }
+        j += 1;
+    }
+    if bytes_eq(auth, b"127.0.0.1") || bytes_eq(auth, b"localhost") || bytes_eq(auth, b"[::1]") {
+        return true;
+    }
+    if auth.len() > 10 && bytes_eq(&auth[..10], b"127.0.0.1:") {
+        return valid_port_bytes(&auth[10..]);
+    }
+    if auth.len() > 10 && bytes_eq(&auth[..10], b"localhost:") {
+        return valid_port_bytes(&auth[10..]);
+    }
+    if auth.len() > 6 && bytes_eq(&auth[..6], b"[::1]:") {
+        return valid_port_bytes(&auth[6..]);
+    }
+    false
+}
+
+/// Strict USB serial device path validator preventing directory traversal (`FP_OPS = 0`, `#![no_std]`).
+/// Accepts only direct children of `/dev/` matching `cu.usbmodem*`, `cu.usbserial*`, `ttyUSB*`, or `ttyACM*`.
+#[must_use]
+pub fn is_safe_usb_serial_port(port: &str) -> bool {
+    let b = port.as_bytes();
+    if b.len() <= 5 || b.len() > 70 || !bytes_eq(&b[..5], b"/dev/") {
+        return false;
+    }
+    let name = &b[5..];
+    let has_prefix = (name.len() > 11 && bytes_eq(&name[..11], b"cu.usbmodem"))
+        || (name.len() > 12 && bytes_eq(&name[..12], b"cu.usbserial"))
+        || (name.len() > 6 && bytes_eq(&name[..6], b"ttyUSB"))
+        || (name.len() > 6 && bytes_eq(&name[..6], b"ttyACM"));
+    if !has_prefix {
+        return false;
+    }
+    let mut i = 0usize;
+    while i < name.len() {
+        let c = name[i];
+        let ok = c.is_ascii_alphanumeric() || c == b'.' || c == b'-' || c == b'_';
+        if !ok {
+            return false;
+        }
+        if c == b'.' && i + 1 < name.len() && name[i + 1] == b'.' {
+            return false;
+        }
+        i += 1;
+    }
+    true
 }
 
 #[cfg(test)]
@@ -557,6 +687,67 @@ mod tests {
         assert!(info_gain_q16(b"Why?") > 0);
         let seal = seal_mem8_journal(1_795_969_800, CompanionLane::EverydayClarity, b"breathe");
         assert_eq!((seal >> 56) as u8, PHX_SEAL_BYTE);
+    }
+
+    #[test]
+    fn tier_slug_requires_exact_match() {
+        assert_eq!(KinTier::from_slug("open"), Some(KinTier::OpenCore));
+        assert_eq!(KinTier::from_slug("companion"), Some(KinTier::Companion));
+        assert_eq!(KinTier::from_slug("studio"), Some(KinTier::Studio));
+        assert_eq!(KinTier::from_slug("comXXXXXn"), None);
+        assert_eq!(KinTier::from_slug("stuXXo"), None);
+        assert_eq!(KinTier::from_slug(""), None);
+    }
+
+    #[test]
+    fn info_gain_saturates_safely_on_large_inputs() {
+        let many_q = [b'?'; 256];
+        assert!(info_gain_q16(&many_q) > 0);
+        let long_plain = [b'a'; 512];
+        assert_eq!(info_gain_q16(&long_plain), 8_192 - 24_576);
+    }
+
+    #[test]
+    fn loopback_guard_blocks_host_suffix_userinfo_and_non_http() {
+        assert!(is_literal_loopback_http_url("http://127.0.0.1:11434/v1/chat/completions"));
+        assert!(is_literal_loopback_http_url("http://localhost:8080/v1/chat/completions"));
+        assert!(is_literal_loopback_http_url("http://[::1]:11434/v1/chat/completions"));
+        assert!(is_literal_loopback_http_url("http://127.0.0.1"));
+
+        assert!(!is_literal_loopback_http_url("http://127.0.0.1.evil.com/v1"));
+        assert!(!is_literal_loopback_http_url("http://localhost.evil.com:11434/v1"));
+        assert!(!is_literal_loopback_http_url("http://127.0.0.1@evil.com/v1"));
+        assert!(!is_literal_loopback_http_url("https://127.0.0.1:11434/v1"));
+        assert!(!is_literal_loopback_http_url("http://127.0.0.1:0/v1"));
+        assert!(!is_literal_loopback_http_url("http://127.0.0.1:70000/v1"));
+        assert!(!is_literal_loopback_http_url("http://127.0.0.1:11434/v1\nEvil"));
+    }
+
+    #[test]
+    fn usb_serial_guard_blocks_path_traversal() {
+        assert!(is_safe_usb_serial_port("/dev/cu.usbmodem14201"));
+        assert!(is_safe_usb_serial_port("/dev/cu.usbserial-0001"));
+        assert!(is_safe_usb_serial_port("/dev/ttyUSB0"));
+        assert!(is_safe_usb_serial_port("/dev/ttyACM0"));
+
+        assert!(!is_safe_usb_serial_port("/dev/ttyUSB0/../../etc/passwd"));
+        assert!(!is_safe_usb_serial_port("/dev/cu.usbmodem..bad"));
+        assert!(!is_safe_usb_serial_port("/dev/ttyUSB"));
+        assert!(!is_safe_usb_serial_port("/tmp/ttyUSB0"));
+        assert!(!is_safe_usb_serial_port(""));
+    }
+
+    #[test]
+    fn shared_cross_language_test_vectors_are_deterministic() {
+        assert_eq!(fnv1a_64(b"kin.8b.is"), 0x8cdb_0951_1c9e_b6d3);
+        let (pos, neg) = mandala_64_masks(b"kin.8b.is");
+        assert_eq!(pos, 0x8858_0810_1084_1403);
+        assert_eq!(neg, 0x4104_548e_e260_4904);
+        let mono = compute_phx_monologue(CompanionLane::EverydayClarity, 5, b"Hello?");
+        assert_eq!(mono.seal_u64, 0x62a5_48cd_4ed9_39ad);
+        assert_eq!(mono.tummo_u4, 12);
+        assert_eq!(mono.water_u4, 11);
+        assert_eq!(mono.info_gain_q16, 40_192);
     }
 
     #[test]

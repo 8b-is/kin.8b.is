@@ -1,18 +1,29 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-kin-mode="static">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<meta name="theme-color" content="#0b1116" />
+<meta name="description" content="kin.8b.is — 8b.is Sovereign AI Lab. Local-first companion workbench, PHX 0x62 inner monologue, 1.58-bit Latent LoRA Smart Glasses, Weight-Space-Time Demo Studio, and ENTHEA Mandala. Zero cloud surveillance, zero floats, zero purple." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://kin.8b.is/" />
+<meta property="og:title" content="kin.8b.is — 8b.is Sovereign AI Lab" />
+<meta property="og:description" content="Local-first companion workbench, PHX 0x62 inner monologue, 1.58-bit Latent LoRA Smart Glasses, WST Demo Studio, and ENTHEA Mandala. Zero cloud surveillance." />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1116'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%234ecdc4' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='10' fill='none' stroke='%23f39c12' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='3.5' fill='%232ecc71'/%3E%3C/svg%3E" />
 <title>kin.8b.is — 8b.is Sovereign AI Lab</title>
 <style>
 :root {
   --bg: #0b1116;
+  --bg-deep: #070c10;
   --surface: #101920;
   --surface-2: #14212b;
   --ink: #e8f3f0;
   --muted: #8aa5af;
   --line: #1e323f;
+  --line-hi: #2b4a5e;
   --cyan: #4ecdc4;
+  --cyan-bright: #64dfd7;
   --emerald: #2ecc71;
   --amber: #f39c12;
   --danger: #e74c3c;
@@ -22,19 +33,23 @@
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 *, *::before, *::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; overflow-x: clip; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
 body {
   margin: 0;
-  background: var(--bg);
+  background:
+    radial-gradient(ellipse 900px 420px at 18% -8%, rgba(78, 205, 196, 0.08), transparent 70%),
+    radial-gradient(ellipse 720px 360px at 86% 6%, rgba(46, 204, 113, 0.06), transparent 68%),
+    var(--bg);
   color: var(--ink);
   font-family: var(--font-sans);
   font-size: 15px;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
 }
 code, .mono { font-family: var(--font-mono); font-size: 0.9em; }
 p code, li code, td code {
@@ -49,17 +64,18 @@ a:hover { text-decoration: underline; }
 :focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 
 .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px 80px; }
+@media (max-width: 560px) { .wrap { padding: 0 16px 64px; } }
 
 /* Header */
 header {
   display: flex; justify-content: space-between; align-items: center;
-  padding: 20px 0; border-bottom: 1px solid var(--line); gap: 16px; flex-wrap: wrap;
+  padding: 18px 0; border-bottom: 1px solid var(--line); gap: 14px; flex-wrap: wrap;
 }
-.brand { display: flex; align-items: baseline; gap: 12px; }
-.brand-name { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); }
+.brand { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.brand-name { font-size: 19px; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); }
 .brand-name b { color: var(--cyan); font-weight: 700; }
 .brand-tag { font-size: 13px; color: var(--muted); }
-nav { display: flex; align-items: center; gap: 22px; font-size: 14px; flex-wrap: wrap; }
+nav { display: flex; align-items: center; gap: 18px; font-size: 14px; flex-wrap: wrap; }
 nav a { color: var(--muted); font-weight: 500; }
 nav a:hover { color: var(--ink); text-decoration: none; }
 nav a.donate-link {
@@ -92,16 +108,23 @@ nav a.donate-link:hover { background: rgba(243, 156, 18, 0.16); color: var(--amb
 /* Asymmetric Editorial Hero + Live Instrument */
 .hero {
   display: grid;
-  grid-template-columns: 1.25fr 0.85fr;
-  gap: 36px;
+  grid-template-columns: 1.22fr 0.88fr;
+  gap: 32px;
   align-items: start;
-  padding: 48px 0 40px;
+  padding: 44px 0 38px;
   border-bottom: 1px solid var(--line);
 }
-@media (max-width: 860px) { .hero { grid-template-columns: 1fr; padding: 32px 0; } }
+@media (max-width: 860px) { .hero { grid-template-columns: 1fr; padding: 28px 0 30px; gap: 24px; } }
+.eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  margin-bottom: 14px; padding: 4px 10px;
+  border-radius: 999px; border: 1px solid var(--line-hi);
+  background: rgba(78, 205, 196, 0.07);
+  font-size: 12px; color: var(--cyan); font-weight: 600;
+}
 h1 {
   margin: 0 0 16px;
-  font-size: clamp(32px, 4.4vw, 48px);
+  font-size: clamp(30px, 4.4vw, 48px);
   line-height: 1.08;
   letter-spacing: -0.03em;
   font-weight: 700;
@@ -111,7 +134,7 @@ h1 {
   margin: 0 0 24px;
   max-width: 60ch;
   color: var(--muted);
-  font-size: 16px;
+  font-size: 15.5px;
 }
 .lead strong { color: var(--ink); font-weight: 600; }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -123,28 +146,32 @@ h1 {
   font-family: inherit; font-size: 14px; font-weight: 600;
   cursor: pointer; border: 1px solid var(--line);
   background: var(--surface); color: var(--ink);
+  transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
 }
 .btn:hover { border-color: var(--cyan); color: var(--cyan); text-decoration: none; }
-.btn.primary { background: var(--cyan); color: #071316; border-color: var(--cyan); }
-.btn.primary:hover { background: #64d8d0; color: #071316; }
+.btn.primary { background: var(--cyan); color: #061316; border-color: var(--cyan); }
+.btn.primary:hover { background: var(--cyan-bright); color: #061316; }
 .btn.emerald { background: rgba(46, 204, 113, 0.12); color: var(--emerald); border-color: rgba(46, 204, 113, 0.5); }
 .btn.emerald:hover { background: rgba(46, 204, 113, 0.22); }
 .btn.amber { background: rgba(243, 156, 18, 0.12); color: var(--amber); border-color: rgba(243, 156, 18, 0.5); }
 .btn.amber:hover { background: rgba(243, 156, 18, 0.22); }
+.btn.danger { background: rgba(231, 76, 60, 0.16); color: #ff8f83; border-color: rgba(231, 76, 60, 0.6); }
+.btn.danger:hover { background: rgba(231, 76, 60, 0.26); }
 .btn.sm { padding: 6px 11px; font-size: 13px; }
 
 /* Live SparkDash Instrument (Right Hero) */
 .instrument {
-  background: var(--surface);
-  border: 1px solid var(--line);
+  background: linear-gradient(180deg, #121e27 0%, var(--surface) 100%);
+  border: 1px solid var(--line-hi);
   border-radius: var(--radius-md);
   padding: 18px 20px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.32);
 }
 .inst-head {
   display: flex; align-items: center; justify-content: space-between;
   padding-bottom: 12px; margin-bottom: 14px;
   border-bottom: 1px solid var(--line);
-  font-size: 13px; color: var(--muted);
+  font-size: 13px; color: var(--muted); gap: 8px;
 }
 .live-dot {
   display: inline-flex; align-items: center; gap: 8px;
@@ -153,11 +180,15 @@ h1 {
 .live-dot::before {
   content: ""; width: 8px; height: 8px; border-radius: 50%;
   background: var(--emerald); box-shadow: 0 0 10px var(--emerald);
+  flex-shrink: 0;
 }
+.live-dot.browser { color: var(--cyan); }
+.live-dot.browser::before { background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
 .inst-body { display: flex; align-items: center; gap: 18px; }
-.inst-metrics { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+@media (max-width: 440px) { .inst-body { flex-direction: column; align-items: flex-start; } }
+.inst-metrics { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; width: 100%; }
 .metric-k { font-size: 12px; color: var(--muted); }
-.metric-v { font-size: 17px; font-weight: 700; color: var(--ink); margin-top: 2px; }
+.metric-v { font-size: 16.5px; font-weight: 700; color: var(--ink); margin-top: 2px; }
 .metric-v.em { color: var(--emerald); }
 .metric-v.cy { color: var(--cyan); }
 .metric-v.am { color: var(--amber); }
@@ -173,7 +204,7 @@ h1 {
 .sec-head h2 {
   margin: 0 0 6px; font-size: 24px; font-weight: 700; letter-spacing: -0.02em;
 }
-.sec-head p { margin: 0; color: var(--muted); max-width: 66ch; font-size: 14.5px; }
+.sec-head p { margin: 0; color: var(--muted); max-width: 72ch; font-size: 14.5px; }
 
 /* Workbench Split */
 .workbench {
@@ -189,6 +220,7 @@ h1 {
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   padding: 20px;
+  min-width: 0;
 }
 .panel-top {
   display: flex; justify-content: space-between; align-items: baseline;
@@ -219,7 +251,7 @@ h1 {
 
 /* Chat Stream */
 .chat-log {
-  background: #080d11;
+  background: var(--bg-deep);
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   padding: 14px;
@@ -236,6 +268,7 @@ h1 {
   border-radius: var(--radius-sm);
   max-width: 92%;
   white-space: pre-wrap;
+  word-break: break-word;
   line-height: 1.5;
 }
 .msg.user { align-self: flex-end; background: #132c35; border: 1px solid #225160; }
@@ -257,12 +290,10 @@ details.mono-box summary {
   cursor: pointer; color: var(--cyan); font-weight: 500; list-style: none;
 }
 details.mono-box summary::-webkit-details-marker { display: none; }
-.mono-grid {
-  margin-top: 8px; display: grid; gap: 6px;
-}
+.mono-grid { margin-top: 8px; display: grid; gap: 6px; }
 .heat-bar {
   display: flex; height: 6px; border-radius: 3px; overflow: hidden;
-  background: #080d11; border: 1px solid var(--line);
+  background: var(--bg-deep); border: 1px solid var(--line);
 }
 .heat-tummo { background: var(--amber); }
 .heat-water { background: var(--cyan); }
@@ -270,8 +301,8 @@ details.mono-box summary::-webkit-details-marker { display: none; }
 /* Composer */
 .composer { display: flex; gap: 8px; flex-wrap: wrap; }
 input[type="text"], input[type="search"] {
-  flex: 1; min-width: 180px;
-  background: #080d11; color: var(--ink);
+  flex: 1; min-width: 170px;
+  background: var(--bg-deep); color: var(--ink);
   border: 1px solid var(--line); border-radius: var(--radius-sm);
   padding: 9px 12px; font-family: inherit; font-size: 14px;
 }
@@ -288,7 +319,7 @@ input[type="text"]:focus, input[type="search"]:focus { border-color: var(--cyan)
   display: none;
   margin-top: 12px;
   padding: 12px;
-  background: #080d11;
+  background: var(--bg-deep);
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   max-height: 180px;
@@ -309,9 +340,10 @@ input[type="text"]:focus, input[type="search"]:focus { border-color: var(--cyan)
 .m-row {
   background: #0c141a; border: 1px solid var(--line);
   border-radius: var(--radius-sm); padding: 11px 13px;
+  min-width: 0;
 }
 .m-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-.m-id { font-size: 13px; font-weight: 600; color: var(--cyan); }
+.m-id { font-size: 13px; font-weight: 600; color: var(--cyan); word-break: break-word; }
 .m-fit { font-size: 11.5px; font-weight: 600; }
 .m-fit.fits { color: var(--emerald); }
 .m-fit.tight { color: var(--amber); }
@@ -319,15 +351,23 @@ input[type="text"]:focus, input[type="search"]:focus { border-color: var(--cyan)
 .m-role { font-size: 13px; color: var(--muted); margin: 4px 0 8px; }
 .m-cmd {
   display: flex; justify-content: space-between; align-items: center; gap: 8px;
-  background: #080d11; border: 1px solid var(--line);
+  background: var(--bg-deep); border: 1px solid var(--line);
   border-radius: 5px; padding: 5px 8px; font-size: 12px;
+  min-width: 0;
 }
+.m-cmd span { overflow-x: auto; white-space: nowrap; min-width: 0; flex: 1; }
 .copy-btn {
   background: transparent; border: 1px solid var(--line); color: var(--ink);
   border-radius: 4px; padding: 2px 8px; font-size: 11.5px; cursor: pointer;
+  flex-shrink: 0;
 }
 .copy-btn:hover { border-color: var(--cyan); color: var(--cyan); }
 .copy-btn.copied { border-color: var(--emerald); color: var(--emerald); }
+.hub-foot {
+  margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line);
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+  font-size: 12px; color: var(--muted);
+}
 
 /* Honest Benchmarks Table */
 .table-wrap {
@@ -361,38 +401,58 @@ tr:last-child td { border-bottom: none; }
 .tier ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 7px; font-size: 13.5px; color: var(--muted); }
 .tier li { padding-left: 14px; position: relative; }
 .tier li::before { content: ""; position: absolute; left: 0; top: 9px; width: 5px; height: 5px; border-radius: 50%; background: var(--emerald); }
-#stripeOut { margin-top: 12px; font-size: 12.5px; color: var(--amber); white-space: pre-wrap; }
+#stripeOut { margin-top: 12px; font-size: 12.5px; color: var(--amber); white-space: pre-wrap; word-break: break-word; }
 
 /* Live Demo Studio + FaceTime PiP */
 .studio-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 18px; align-items: start; }
 @media (max-width: 860px) { .studio-grid { grid-template-columns: 1fr; } }
 .ctrl-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
 select {
-  background: #080d11; color: var(--ink);
+  background: var(--bg-deep); color: var(--ink);
   border: 1px solid var(--line); border-radius: var(--radius-sm);
   padding: 7px 10px; font-family: var(--font-mono); font-size: 12.5px;
+  max-width: 100%;
 }
 .range-row { display: flex; align-items: center; gap: 12px; margin: 10px 0; font-size: 13px; color: var(--muted); }
 .range-row input[type="range"] { flex: 1; accent-color: var(--cyan); }
 .rec-dot {
   display: inline-block; width: 8px; height: 8px; border-radius: 50%;
   background: var(--danger); margin-right: 4px;
+  animation: recpulse 1.1s ease-in-out infinite;
 }
+@keyframes recpulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+.readout-box {
+  font-size: 12px; color: var(--muted); padding: 10px;
+  background: var(--bg-deep); border: 1px solid var(--line);
+  border-radius: 6px; word-break: break-word;
+}
+
 .pip-shell {
   position: fixed; right: 20px; bottom: 20px; z-index: 90;
-  width: 220px; background: var(--surface);
-  border: 1px solid var(--cyan); border-radius: var(--radius-md);
-  overflow: hidden; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
-  display: none;
+  width: 240px; background: var(--surface);
+  border: 1.5px solid var(--cyan); border-radius: var(--radius-md);
+  overflow: hidden; box-shadow: 0 14px 36px rgba(0, 0, 0, 0.62);
+  display: none; touch-action: none; user-select: none;
 }
 .pip-shell.show { display: block; }
-.pip-shell.round { width: 176px; height: 176px; border-radius: 50%; }
-.pip-shell.round .pip-bar { display: none; }
-.pip-shell video { width: 100%; height: 100%; display: block; object-fit: cover; transform: scaleX(-1); background: #05080b; }
+.pip-shell.round { width: 184px; height: 184px; border-radius: 50%; }
+.pip-shell.round .pip-bar {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  justify-content: center; gap: 6px;
+  background: rgba(7, 12, 16, 0.78); border-top: none;
+  opacity: 0; transition: opacity 0.16s ease;
+}
+.pip-shell.round:hover .pip-bar, .pip-shell.round:focus-within .pip-bar { opacity: 1; }
+.pip-shell video {
+  width: 100%; height: 100%; min-height: 135px; display: block;
+  object-fit: cover; transform: scaleX(-1); background: #05080b;
+  cursor: grab;
+}
+.pip-shell.dragging video { cursor: grabbing; }
 .pip-bar {
   display: flex; justify-content: space-between; align-items: center;
   padding: 5px 8px; background: #0c141a; font-size: 11px; color: var(--muted);
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--line); cursor: grab;
 }
 
 /* Interactive 8x8 Essence Ternary Matrix */
@@ -408,11 +468,17 @@ select {
   display: grid;
   grid-template-columns: repeat(8, 28px);
   gap: 4px;
-  background: #080d11;
+  background: var(--bg-deep);
   padding: 10px;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   user-select: none;
+  touch-action: none;
+  width: fit-content;
+}
+@media (max-width: 390px) {
+  .grid-8x8 { grid-template-columns: repeat(8, 24px); gap: 3px; padding: 8px; }
+  .cell-t { width: 24px !important; height: 24px !important; font-size: 10px !important; }
 }
 .cell-t {
   width: 28px; height: 28px;
@@ -444,7 +510,7 @@ footer {
       <span class="brand-name">kin<b>.8b.is</b></span>
       <span class="brand-tag">8b.is Sovereign AI Lab</span>
     </div>
-      <nav aria-label="Primary">
+    <nav aria-label="Primary">
       <a href="#workbench">Workbench</a>
       <a href="#studio">WST Studio</a>
       <a href="/mandala" target="_blank" rel="noopener">ENTHEA Mandala</a>
@@ -456,12 +522,13 @@ footer {
 
   <div id="checkoutBanner" class="banner" role="status" aria-live="polite">
     <span id="checkoutBannerText"></span>
-    <button type="button" class="btn sm" onclick="this.parentElement.classList.remove('show')">Dismiss</button>
+    <button type="button" class="btn sm" id="dismissBannerBtn">Dismiss</button>
   </div>
 
   <main>
     <section class="hero">
       <div>
+        <div class="eyebrow mono">PHX 0x62 · FP_OPS = 0 · 0 B cloud inference</div>
         <h1>Software is dead. Meet your local kin.</h1>
         <p class="lead">
           <strong>8b.is Lab</strong> trains liberated, zero-float models with visible
@@ -471,18 +538,18 @@ footer {
         </p>
         <div class="actions">
           <a class="btn primary" href="#workbench">Open companion workbench</a>
-          <a class="btn" href="#models">Browse 45 local models</a>
-          <a class="btn amber" href="#support">Fund independent research</a>
+          <a class="btn emerald" href="#studio">Open WST Demo Studio</a>
+          <a class="btn" href="#models">Browse local models</a>
         </div>
       </div>
 
-      <aside class="instrument" aria-label="Live host telemetry">
+      <aside class="instrument" aria-label="Live runtime telemetry">
         <div class="inst-head">
-          <span class="live-dot">Local runtime active</span>
-          <span class="mono" id="stVersion">v0.5.0</span>
+          <span class="live-dot" id="runtimeDot">Detecting runtime...</span>
+          <span class="mono" id="stVersion">v0.7.0</span>
         </div>
         <div class="inst-body">
-          <svg id="mandalaSvg" width="84" height="84" viewBox="0 0 64 64" role="img" aria-label="64-petal M4ND4L0R4 salience dial" style="flex-shrink:0;"></svg>
+          <svg id="mandalaSvg" width="88" height="88" viewBox="0 0 640 640" role="img" aria-label="64-petal M4ND4L0R4 salience dial" style="flex-shrink:0;"></svg>
           <div class="inst-metrics">
             <div>
               <div class="metric-k">Cloud egress</div>
@@ -503,7 +570,7 @@ footer {
           </div>
         </div>
         <div class="inst-foot">
-          <span id="stOs" class="mono">detecting host...</span>
+          <span id="stOs" class="mono">checking local host...</span>
           <span id="stMode" class="mono">offline-sovereign</span>
         </div>
       </aside>
@@ -512,7 +579,7 @@ footer {
     <section class="sec" id="workbench">
       <div class="sec-head">
         <h2>Companion workbench</h2>
-        <p>Pick a lane, snap on orthogonal 1.58-bit Smart Glasses lenses, or convene the 3-voice Council. Every reply exposes its PHX 0x62 inner monologue and stays on your metal.</p>
+        <p>Pick a lane, snap on orthogonal 1.58-bit Smart Glasses lenses, or convene the 3-voice Council. Every reply exposes its deterministic PHX <code>0x62</code> inner monologue seal with zero cloud egress.</p>
       </div>
 
       <div class="workbench">
@@ -533,7 +600,7 @@ footer {
           <div class="starters" id="starterRow" aria-label="Suggested prompts"></div>
 
           <div class="chat-log" id="chatLog" aria-live="polite">
-            <div class="msg kin">Kin is running locally with 0 B cloud egress. Pick a starter prompt above, toggle Smart Glasses, or convene the 3-voice Council.</div>
+            <div class="msg kin">Kin is running with 0 B cloud egress. Pick a starter prompt above, toggle Smart Glasses, or convene the 3-voice Council.</div>
           </div>
 
           <form class="composer" id="chatForm">
@@ -553,7 +620,7 @@ footer {
         <div class="panel" id="models">
           <div class="panel-top">
             <h3>Unified model hub</h3>
-            <span class="panel-note">PeetPedro (41) + eightb (4)</span>
+            <span class="panel-note" id="hubSummary">12 flagships · 45 HF repos</span>
           </div>
 
           <div class="model-controls">
@@ -570,6 +637,13 @@ footer {
           </div>
 
           <div class="models" id="modelList">Loading unified catalog...</div>
+          <div class="hub-foot">
+            <span>Full 45-repo namespaces on Hugging Face:</span>
+            <span class="mono">
+              <a href="https://huggingface.co/PeetPedro" target="_blank" rel="noopener">PeetPedro (41)</a> ·
+              <a href="https://huggingface.co/eightb" target="_blank" rel="noopener">eightb (4)</a>
+            </span>
+          </div>
         </div>
       </div>
     </section>
@@ -577,32 +651,33 @@ footer {
     <section class="sec" id="studio">
       <div class="sec-head">
         <h2>Weight-Space-Time Demo Studio</h2>
-        <p>Wire your USB Smart Glasses, FaceTime camera PiP, and screen recorder directly into <code>kin.8b.is</code>. Every lens pulse computes a zero-float PHX <code>0x62</code> seal and syncs over local USB serial.</p>
+        <p>Wire your USB Smart Glasses, draggable FaceTime camera PiP, and local WebM screen recorder directly into <code>kin.8b.is</code>. Every lens pulse computes an exact zero-float PHX <code>0x62</code> seal.</p>
       </div>
 
       <div class="studio-grid">
         <div class="panel">
           <div class="panel-top">
             <h3>Weight-Space-Time (WST) Lens Programmer</h3>
-            <span class="panel-note mono" id="usbBadge">Probing USB smart glass...</span>
+            <span class="panel-note mono" id="usbBadge">Checking USB serial...</span>
           </div>
           <div class="ctrl-row">
             <select id="usbPortSelect" aria-label="USB Smart Glass serial port">
-              <option value="">No USB serial selected (preview mode)</option>
+              <option value="">Preview mode (no serial write)</option>
             </select>
             <button type="button" class="btn sm" id="refreshUsbBtn">Rescan USB</button>
+            <button type="button" class="btn sm" id="webSerialBtn" style="display:none;">Pair WebSerial</button>
             <button type="button" class="btn primary sm" id="pulseWstBtn">Send 0x62 Lens Pulse</button>
           </div>
           <div class="range-row">
-            <label for="wstStep">Time step <code id="wstStepVal">t=0</code></label>
+            <label for="wstStep">Time step <code id="wstStepVal">t=12</code></label>
             <input type="range" id="wstStep" min="0" max="108" value="12" />
           </div>
           <div class="ctrl-row">
             <input type="text" id="wstIntent" value="latent-lora-lens-calibration" placeholder="Weight-space-time intent vector..." />
             <button type="button" class="btn emerald sm" id="autoSweepBtn">Auto-sweep</button>
           </div>
-          <div id="wstReadout" class="mono" style="font-size:12px;color:var(--muted);padding:10px;background:#080d11;border:1px solid var(--line);border-radius:6px;">
-            Ready. Toggle Smart Glasses above and fire a PHX 0x62 pulse to sync M4ND4L0R4 + USB glass.
+          <div id="wstReadout" class="mono readout-box">
+            Ready. Toggle Smart Glasses above and fire a PHX 0x62 pulse to sync the M4ND4L0R4 dial and USB glass.
           </div>
         </div>
 
@@ -622,7 +697,7 @@ footer {
             <button type="button" class="btn amber sm" id="recToggleBtn">Record screen + mic</button>
           </div>
           <p class="panel-note" style="margin:6px 0 0;">
-            Recordings stay 100% in browser memory and save directly to a local <code>.webm</code> file when you click Stop. Zero cloud upload.
+            Drag the FaceTime PiP bubble anywhere on screen. Recordings stay 100% in browser memory and save directly to a local <code>.webm</code> file on Stop. Zero cloud upload.
           </p>
         </div>
       </div>
@@ -630,24 +705,27 @@ footer {
       <div class="panel" style="margin-top:18px;">
         <div class="panel-top">
           <h3>8x8 Essence Ternary Matrix &amp; ENTHEA Mandala</h3>
-          <span class="panel-note mono" id="essenceMeta">64 trits {-1, 0, +1} · T/2 optical flip (4166 us)</span>
+          <span class="panel-note mono" id="essenceMeta">64 trits {-1, 0, +1} · optical shutter T/2 = 4166 us (120 Hz)</span>
         </div>
         <div class="essence-wrap">
           <div class="grid-8x8" id="essenceGrid" aria-label="8 by 8 ternary weight matrix"></div>
           <div>
             <p class="panel-note" style="margin:0 0 12px;">
-              Click any tile to paint ternary weights (<code>+1</code> cyan, <code>0</code> slate, <code>-1</code> amber). Enable <strong>8-fold Mandala symmetry</strong> to draw live geometric weight patterns, flip optical phase <code>T/2</code> (<code>-1 &lt;-&gt; +1</code>), or launch the full 5,070-line ENTHEA WebGL2 + Smart-Glass visualizer.
+              Click or drag tiles to paint balanced ternary weights (<code>+1</code> cyan, <code>0</code> slate, <code>-1</code> amber). Use <strong>8-fold Mandala symmetry</strong> or presets, invert optical phase <code>T/2</code> (<code>-1 &lt;-&gt; +1</code>), or launch the fullscreen ENTHEA WebGL2 + Smart-Glass synthesizer.
             </p>
             <div class="ctrl-row">
-              <button type="button" class="seg active" id="symToggleBtn">8-fold Mandala symmetry: ON</button>
-              <button type="button" class="btn amber sm" id="phaseFlipBtn">Phase T/2 Invert (4166 us)</button>
+              <button type="button" class="seg active" id="symToggleBtn">8-fold symmetry: ON</button>
+              <button type="button" class="btn sm" id="presetLotusBtn">Lotus</button>
+              <button type="button" class="btn sm" id="presetRingBtn">Ring</button>
+              <button type="button" class="btn sm" id="presetCrossBtn">Cross</button>
               <button type="button" class="btn sm" id="clearEssenceBtn">Zero 8x8</button>
+            </div>
+            <div class="ctrl-row">
+              <button type="button" class="btn amber sm" id="phaseFlipBtn">Phase T/2 Invert (4166 us)</button>
               <button type="button" class="btn emerald sm" id="syncEssenceBtn">Sync 8x8 to Glass</button>
+              <a class="btn primary sm" href="/mandala" target="_blank" rel="noopener">Launch Fullscreen ENTHEA (/mandala)</a>
             </div>
-            <div class="ctrl-row" style="margin-top:10px;">
-              <a class="btn primary sm" href="/mandala" target="_blank" rel="noopener">Launch Fullscreen ENTHEA / M4ND4L0R4 (/mandala)</a>
-            </div>
-            <div id="essenceHex" class="mono" style="font-size:12px;color:var(--muted);padding:8px 10px;background:#080d11;border:1px solid var(--line);border-radius:6px;">
+            <div id="essenceHex" class="mono readout-box">
               pos=0x0000000000000000 | neg=0x0000000000000000 | +1: 0, -1: 0
             </div>
           </div>
@@ -657,8 +735,8 @@ footer {
 
     <section class="sec" id="benchmarks">
       <div class="sec-head">
-        <h2>Honest lab benchmarks</h2>
-        <p>Measured directly on local silicon (Apple M1 Max and <code>x86_64</code> / <code>AArch64</code> <code>#![no_std]</code>). Every kernel runs with <code>FP_OPS = 0</code> and bit-exact verification.</p>
+        <h2>Reported 8b.is lab benchmarks</h2>
+        <p>Cited measurements from sibling 8b.is lab repositories (Apple M1 Max &amp; <code>x86_64</code> / <code>AArch64</code> <code>#![no_std]</code>, <code>FP_OPS = 0</code>) — documented transparently here, not benchmarked live inside this browser tab.</p>
       </div>
       <div class="table-wrap">
         <table>
@@ -667,8 +745,8 @@ footer {
               <th>System</th>
               <th>Architecture</th>
               <th>Footprint</th>
-              <th>Measured result</th>
-              <th>Verification</th>
+              <th>Reported measurement</th>
+              <th>Verification receipt</th>
             </tr>
           </thead>
           <tbody>
@@ -738,7 +816,7 @@ footer {
             <h3>Stripe lab donation</h3>
             <p>Fuel a distillation run, a new Latent LoRA Smart Glass lens, or bare-metal kernel verification.</p>
           </div>
-          <button type="button" class="btn primary" id="stripeDonateBtn" onclick="startCheckout('companion')">Donate with Stripe</button>
+          <button type="button" class="btn primary" id="stripeDonateBtn" data-tier="companion">Donate with Stripe</button>
         </div>
       </div>
 
@@ -748,12 +826,12 @@ footer {
             <h3>Open Core</h3>
             <div class="price">$0 <small>/ forever</small></div>
             <ul>
-              <li>Pure-Rust <code>kin</code> desktop and SparkDash server (484 KB)</li>
+              <li>Pure-Rust <code>kin</code> launcher (~512 KB) and <code>kin-server</code> with embedded SPA + ENTHEA (~1.1 MB)</li>
               <li>All 45 public <code>PeetPedro</code> and <code>eightb</code> HF models</li>
-              <li>1,655 B FASM-to-WASM offline core and local MEM8 journal</li>
+              <li>Zero-dependency local Rust server and local MEM8 journal</li>
             </ul>
           </div>
-          <button type="button" class="btn emerald" onclick="startCheckout('open')">Verify offline core</button>
+          <button type="button" class="btn emerald" data-tier="open">Verify offline core</button>
         </div>
 
         <div class="tier featured">
@@ -766,7 +844,7 @@ footer {
               <li>Offline <code>0x62</code> signed entitlement with zero phone-home</li>
             </ul>
           </div>
-          <button type="button" class="btn primary" onclick="startCheckout('companion')">Subscribe for $9/mo</button>
+          <button type="button" class="btn primary" data-tier="companion">Subscribe for $9/mo</button>
         </div>
 
         <div class="tier">
@@ -779,10 +857,10 @@ footer {
               <li>Multi-node SparkDash telemetry across Mac, Linux, and Pi</li>
             </ul>
           </div>
-          <button type="button" class="btn amber" onclick="startCheckout('studio')">Subscribe for $24/mo</button>
+          <button type="button" class="btn amber" data-tier="studio">Subscribe for $24/mo</button>
         </div>
       </div>
-      <div id="stripeOut" class="mono"></div>
+      <div id="stripeOut" class="mono" role="status" aria-live="polite"></div>
     </section>
   </main>
 
@@ -794,13 +872,189 @@ footer {
 
 <div class="pip-shell" id="pipShell" aria-label="FaceTime camera preview">
   <video id="pipVideo" autoplay muted playsinline></video>
-  <div class="pip-bar">
+  <div class="pip-bar" id="pipBar">
     <span class="mono">FaceTime PiP</span>
-    <button type="button" class="copy-btn" id="pipCloseBtn">Hide</button>
+    <span style="display:flex;gap:4px;">
+      <button type="button" class="copy-btn" id="pipMiniShapeBtn" title="Toggle circle or rectangle">O</button>
+      <button type="button" class="copy-btn" id="pipCloseBtn">Hide</button>
+    </span>
   </div>
 </div>
 
 <script>
+'use strict';
+
+/* ============================================================================
+   Exact Integer & BigInt Primitives (FP_OPS = 0) — 1-to-1 parity with kin-core
+   ============================================================================ */
+const U64_MASK = 0xFFFFFFFFFFFFFFFFn;
+const FNV_OFFSET = 0xcbf29ce484222325n;
+const FNV_PRIME = 0x0100000001b3n;
+const GOLDEN_U64 = 0x9E3779B97F4A7C15n;
+const PHX_SEAL_SHIFT = 0x6200000000000000n;
+const LOW56_MASK = 0x00FFFFFFFFFFFFFFn;
+const UTF8_ENC = new TextEncoder();
+
+const LANE_CODE = { everyday: 1n, education: 2n, 'voice-edge': 3n, builder: 4n };
+
+function fnv1a64(str) {
+  const bytes = UTF8_ENC.encode(str);
+  let h = FNV_OFFSET;
+  for (let i = 0; i < bytes.length; i++) {
+    h ^= BigInt(bytes[i]);
+    h = (h * FNV_PRIME) & U64_MASK;
+  }
+  return h;
+}
+
+function rotl64(x, k) {
+  const shift = BigInt(k);
+  return ((x << shift) | (x >> (64n - shift))) & U64_MASK;
+}
+
+function hexU64(n) {
+  return '0x' + (n & U64_MASK).toString(16).padStart(16, '0');
+}
+
+function mandala64Masks(str) {
+  const h1 = fnv1a64(str);
+  const h2 = (rotl64(h1, 23) * GOLDEN_U64) & U64_MASK;
+  const pos = h1 & (~h2 & U64_MASK);
+  const neg = h2 & (~h1 & U64_MASK);
+  return { posHex: hexU64(pos), negHex: hexU64(neg) };
+}
+
+function infoGainQ16(str) {
+  const bytes = UTF8_ENC.encode(str);
+  let qMarks = 0n;
+  for (let i = 0; i < bytes.length; i++) {
+    if (bytes[i] === 63) qMarks += 1n;
+  }
+  const baseIg = bytes.length < 48 ? 24576n : 8192n;
+  const ig = qMarks * 16384n + baseIg;
+  let cost = 24576n;
+  if (bytes.length <= 160) {
+    const raw = BigInt(bytes.length) * 128n;
+    cost = raw > 24576n ? 24576n : raw;
+  }
+  return Number(ig - cost);
+}
+
+function computePhxMonologue(laneSlug, lensMask, str) {
+  const ig = infoGainQ16(str);
+  let tummo = ig > 0 ? 10 : 6;
+  const water = (lensMask & 1) !== 0 ? 11 : 7;
+  if ((lensMask & 4) !== 0) tummo = 12;
+  let h = fnv1a64(str);
+  h ^= (BigInt(lensMask & 0xff) * GOLDEN_U64) & U64_MASK;
+  h ^= BigInt((tummo << 4) | water);
+  h ^= (LANE_CODE[laneSlug] || 1n);
+  h = (h * FNV_PRIME) & U64_MASK;
+  const seal = PHX_SEAL_SHIFT | (h & LOW56_MASK);
+  const masks = mandala64Masks(str);
+  return {
+    seal: hexU64(seal),
+    lens_mask: lensMask & 0xff,
+    tummo,
+    water,
+    info_gain_q16: ig,
+    mandala_pos: masks.posHex,
+    mandala_neg: masks.negHex
+  };
+}
+
+function sealMem8Journal(epochSecBig, laneSlug, text) {
+  let h = fnv1a64(text);
+  h ^= (epochSecBig * GOLDEN_U64) & U64_MASK;
+  h ^= (LANE_CODE[laneSlug] || 1n);
+  h = (h * FNV_PRIME) & U64_MASK;
+  return hexU64(PHX_SEAL_SHIFT | (h & LOW56_MASK));
+}
+
+function classifyRamFit(estRamMb, hostRamGb) {
+  const hostMb = BigInt(hostRamGb) * 1024n;
+  const need = BigInt(estRamMb);
+  if (hostMb === 0n) return 'tight';
+  if (need * 5n <= hostMb * 3n) return 'fits';
+  if (need * 5n <= hostMb * 4n) return 'tight';
+  return 'studio';
+}
+
+function needsCrisisSupport(text) {
+  const s = text.toLowerCase();
+  return s.includes('kill myself') || s.includes('end my life') ||
+    s.includes('want to die') || s.includes('suicide') || s.includes('hurt myself');
+}
+
+function formatBpwX100(bpwX100) {
+  const v = BigInt(bpwX100 || 0);
+  const whole = v / 100n;
+  const frac = (v % 100n).toString().padStart(2, '0');
+  return `${whole}.${frac}`;
+}
+
+function formatRamMb(mb) {
+  const v = BigInt(mb || 0);
+  if (v < 1024n) return `${v} MB`;
+  const tenths = (v * 10n + 512n) / 1024n;
+  return `${tenths / 10n}.${tenths % 10n} GiB`;
+}
+
+function formatKbFromBytes(bytes) {
+  const kb = (BigInt(bytes || 0) + 512n) / 1024n;
+  return `${kb} KB`;
+}
+
+function intPct(num, den) {
+  const n = BigInt(num < 0 ? 0 : num);
+  const d = BigInt(den <= 0 ? 1 : den);
+  return Number((n * 100n + d / 2n) / d);
+}
+
+/* Precomputed exact integer 64-petal LUT for viewBox="0 0 640 640" (cx=320, cy=320, r1=140, r2=270) */
+const MANDALA_LUT = [
+  [460,320,590,320],[459,334,589,346],[457,347,585,373],[454,361,578,398],
+  [449,374,569,423],[443,386,558,447],[436,398,544,470],[428,409,529,491],
+  [419,419,511,511],[409,428,491,529],[398,436,470,544],[386,443,447,558],
+  [374,449,423,569],[361,454,398,578],[347,457,373,585],[334,459,346,589],
+  [320,460,320,590],[306,459,294,589],[293,457,267,585],[279,454,242,578],
+  [266,449,217,569],[254,443,193,558],[242,436,170,544],[231,428,149,529],
+  [221,419,129,511],[212,409,111,491],[204,398,96,470],[197,386,82,447],
+  [191,374,71,423],[186,361,62,398],[183,347,55,373],[181,334,51,346],
+  [180,320,50,320],[181,306,51,294],[183,293,55,267],[186,279,62,242],
+  [191,266,71,217],[197,254,82,193],[204,242,96,170],[212,231,111,149],
+  [221,221,129,129],[231,212,149,111],[242,204,170,96],[254,197,193,82],
+  [266,191,217,71],[279,186,242,62],[293,183,267,55],[306,181,294,51],
+  [320,180,320,50],[334,181,346,51],[347,183,373,55],[361,186,398,62],
+  [374,191,423,71],[386,197,447,82],[398,204,470,96],[409,212,491,111],
+  [419,221,511,129],[428,231,529,149],[436,242,544,170],[443,254,558,193],
+  [449,266,569,217],[454,279,578,242],[457,293,585,267],[459,306,589,294]
+];
+
+/* Embedded fallback catalog & lenses (1-to-1 mirror of kin-core for static kin.8b.is hosting) */
+const EMBEDDED_LENSES = [
+  { bit: 0, slug: 'clarity', label: 'Clarity Lens', patch: 'kin_clarity_158b.ospop.safetensors', alpha_q16: 49152, bpw_x100: 160, purpose: 'Calm mental clarity, grounding, zero sycophancy' },
+  { bit: 1, slug: 'socratic', label: 'Socratic Lens', patch: 'kin_socratic_158b.ospop.safetensors', alpha_q16: 52428, bpw_x100: 160, purpose: 'First-principles questioning & active recall tutor' },
+  { bit: 2, slug: 'critical', label: 'Critical Lens', patch: 'kin_critical_158b.ospop.safetensors', alpha_q16: 58982, bpw_x100: 160, purpose: 'Assumption stress-tester & liberated steelmanning' },
+  { bit: 3, slug: 'builder', label: 'Bare-Metal Lens', patch: 'kin_nostd_rust_158b.ospop.safetensors', alpha_q16: 65535, bpw_x100: 160, purpose: 'Zero-float #![no_std] Rust, FASM, & weight programming' },
+  { bit: 4, slug: 'voice', label: 'Voice Lens', patch: 'kin_aurora_voice_158b.ospop.safetensors', alpha_q16: 45875, bpw_x100: 160, purpose: 'Natural rhythmic spoken cadence for local Burn audio' }
+];
+
+const EMBEDDED_MODELS = [
+  { id: 'PeetPedro/qwen4_exp-8b-obliterated-abliterated-kompress-ultra', namespace: 'PeetPedro', lane: 'everyday', params_m: 8000, quant: 'kompress-ultra', est_ram_mb: 4800, downloads: 1601, role: 'Unfiltered critical-thinking daily companion; anti-sycophancy honest reflection' },
+  { id: 'PeetPedro/foundation64k-v5-muad-dib', namespace: 'PeetPedro', lane: 'everyday', params_m: 3200, quant: 'GGUF-64k', est_ram_mb: 2400, downloads: 101, role: '64K long-context private journal & mental-clarity check-in companion' },
+  { id: 'PeetPedro/quantal-classroom-1.6', namespace: 'PeetPedro', lane: 'education', params_m: 4000, quant: '1.60 bpw', est_ram_mb: 1100, downloads: 177, role: 'Socratic tutor: teaches via questioning, first principles, laptop-fast' },
+  { id: 'eightb/qwen35-4b-ospop-phx-fieldscan-v1.4', namespace: 'eightb', lane: 'voice-edge', params_m: 4000, quant: '1.60 bpw ospop', est_ram_mb: 1050, downloads: 12, role: 'OmnispherePop 1.60 bpw + PHX 0x62 sovereign edge companion' },
+  { id: 'PeetPedro/aurora-8b-voice-burn-rl', namespace: 'PeetPedro', lane: 'voice-edge', params_m: 8000, quant: 'Burn-TTS-RL', est_ram_mb: 4200, downloads: 10, role: 'Pure-Rust Burn voice/audio companion for spoken everyday conversation' },
+  { id: 'PeetPedro/anonymus-1bit-gpt', namespace: 'PeetPedro', lane: 'voice-edge', params_m: 1000, quant: '1-bit ternary', est_ram_mb: 320, downloads: 8, role: 'Ultra-lean air-gapped 1-bit ternary companion for old laptops & SBCs' },
+  { id: 'PeetPedro/Qwen3.8-27B-ColdFusion-Heretic-ManusDistill-v1', namespace: 'PeetPedro', lane: 'builder', params_m: 27000, quant: 'MLX/GGUF', est_ram_mb: 15500, downloads: 651, role: 'Deep reasoning & long-horizon synthesis for Studio hardware' },
+  { id: 'eightb/nostd-rust-coder-ternary-engram-v1', namespace: 'eightb', lane: 'builder', params_m: 4000, quant: '1.58b engram', est_ram_mb: 1200, downloads: 230, role: 'Zero-float #![no_std] Rust systems builder & code reviewer' },
+  { id: 'PeetPedro/qwen2.5-coder-32b-heretic-swe-sft', namespace: 'PeetPedro', lane: 'builder', params_m: 32000, quant: 'GGUF/SafeTensors', est_ram_mb: 18500, downloads: 81, role: 'Full-stack SWE & architecture companion' },
+  { id: 'PeetPedro/Qwen3-30B-A3B-Agentic-ToolCaller', namespace: 'PeetPedro', lane: 'builder', params_m: 30000, quant: 'MoE A3B', est_ram_mb: 16000, downloads: 16, role: 'Sparse MoE (3B active) local tool-calling & everyday automation' },
+  { id: 'PeetPedro/gpt-oss-120b-heretic', namespace: 'PeetPedro', lane: 'builder', params_m: 120000, quant: 'SafeTensors', est_ram_mb: 64000, downloads: 39, role: 'Cluster-grade 120B critical-thinking oracle for multi-GPU home labs' },
+  { id: 'PeetPedro/quantal-ternary', namespace: 'PeetPedro', lane: 'education', params_m: 1700, quant: 'BitNet b1.58', est_ram_mb: 520, downloads: 14, role: 'Lightweight 1.58-bit ternary study partner & flashcard synthesizer' }
+];
+
 const STARTERS = {
   everyday: [
     'Help me untangle a decision I keep putting off.',
@@ -820,12 +1074,47 @@ const STARTERS = {
   ]
 };
 
+const JOURNAL_STORAGE_KEY = 'kin_mem8_journal_v1';
+const bootEpochMs = Date.now();
+
+let hasBackend = false;
 let activeLane = 'everyday';
 let activeLensMask = 5;
 let allModels = [];
 let allLenses = [];
 let activeFilter = 'all';
 let fitsOnly = false;
+let webSerialPort = null;
+let webSerialWriter = null;
+
+function browserRamGbEstimate() {
+  const dm = navigator.deviceMemory;
+  return (typeof dm === 'number' && dm > 0) ? (dm | 0) : 16;
+}
+
+function nowEpochSecBig() {
+  return BigInt(Date.now()) / 1000n;
+}
+
+function uptimeSecBig() {
+  return BigInt(Date.now() - bootEpochMs) / 1000n;
+}
+
+async function fetchJsonSafe(url, opts = {}, timeoutMs = 2000) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const r = await fetch(url, { ...opts, signal: ctrl.signal });
+    if (!r.ok) return null;
+    const ct = r.headers.get('content-type') || '';
+    if (!ct.includes('application/json')) return null;
+    return await r.json();
+  } catch (_) {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 function checkReturnBanner() {
   const q = new URLSearchParams(window.location.search);
@@ -834,7 +1123,7 @@ function checkReturnBanner() {
   const el = document.getElementById('checkoutBanner');
   const txt = document.getElementById('checkoutBannerText');
   if (status === 'success') {
-    txt.textContent = 'Thank you for backing 8b.is Lab. Your offline 0x62 entitlement is ready.';
+    txt.textContent = 'Thank you for backing 8b.is Lab. Your checkout return is recorded.';
     el.classList.add('show');
   } else if (status === 'cancel') {
     txt.textContent = 'Stripe checkout was canceled. Open Core stays free forever on your machine.';
@@ -842,15 +1131,25 @@ function checkReturnBanner() {
   }
 }
 
+document.getElementById('dismissBannerBtn').addEventListener('click', () => {
+  document.getElementById('checkoutBanner').classList.remove('show');
+});
+
 function renderStarters() {
   const row = document.getElementById('starterRow');
+  row.textContent = '';
   const list = STARTERS[activeLane] || STARTERS.everyday;
-  row.innerHTML = list.map(q => `<button type="button" class="starter">${q}</button>`).join('');
-  row.onclick = e => {
-    const b = e.target.closest('.starter'); if (!b) return;
-    document.getElementById('chatIn').value = b.textContent;
-    document.getElementById('chatForm').requestSubmit();
-  };
+  for (const promptText of list) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'starter';
+    btn.textContent = promptText;
+    btn.addEventListener('click', () => {
+      document.getElementById('chatIn').value = promptText;
+      document.getElementById('chatForm').requestSubmit();
+    });
+    row.appendChild(btn);
+  }
 }
 
 function updateLensNote() {
@@ -859,68 +1158,135 @@ function updateLensNote() {
     active.length === 0 ? 'No Smart Glasses active' : `${active.length} Smart Glasses active`;
 }
 
+function renderBrowserTelemetry() {
+  const dot = document.getElementById('runtimeDot');
+  dot.textContent = 'Browser sovereign runtime';
+  dot.classList.add('browser');
+  document.getElementById('stVersion').textContent = 'v0.7.0';
+  document.getElementById('stEgress').textContent = '0 B';
+  const cores = navigator.hardwareConcurrency || 0;
+  const mem = navigator.deviceMemory;
+  const hostText = (cores ? `${cores}c` : 'local') + (mem ? ` / ${mem} GB+` : ' / sandbox');
+  document.getElementById('stHost').textContent = hostText;
+  document.getElementById('stModels').textContent = '45';
+  document.getElementById('stLenses').textContent = `${EMBEDDED_LENSES.length} lenses`;
+  document.getElementById('stOs').textContent = `static-web up ${uptimeSecBig()}s`;
+  document.getElementById('stMode').textContent = 'browser-offline · FP_OPS=0';
+}
+
 async function loadTelemetry() {
-  try {
-    const r = await fetch('/api/telemetry');
-    const d = await r.json();
-    if (d.version) document.getElementById('stVersion').textContent = 'v' + d.version;
-    document.getElementById('stEgress').textContent = d.cloud_egress_bytes + ' B';
-    document.getElementById('stHost').textContent = d.cpu_cores + 'c / ' + d.ram_total_gb + ' GB';
-    document.getElementById('stOs').textContent = d.os + '/' + d.arch + ' up ' + d.uptime_s + 's';
-    document.getElementById('stModels').textContent = d.unified_hf_repos;
-    if (d.local_llm_mode) document.getElementById('stMode').textContent = d.local_llm_mode;
-    if (d.lora_lenses) document.getElementById('stLenses').textContent = d.lora_lenses + ' lenses';
-  } catch (e) {}
+  if (!hasBackend) {
+    renderBrowserTelemetry();
+    return;
+  }
+  const d = await fetchJsonSafe('/api/telemetry');
+  if (!d) {
+    hasBackend = false;
+    renderBrowserTelemetry();
+    return;
+  }
+  const dot = document.getElementById('runtimeDot');
+  dot.textContent = 'Local Rust runtime active';
+  dot.classList.remove('browser');
+  if (d.version) document.getElementById('stVersion').textContent = 'v' + d.version;
+  document.getElementById('stEgress').textContent = `${d.cloud_egress_bytes} B`;
+  document.getElementById('stHost').textContent = `${d.cpu_cores}c / ${d.ram_total_gb} GB`;
+  document.getElementById('stOs').textContent = `${d.os}/${d.arch} up ${d.uptime_s}s`;
+  document.getElementById('stModels').textContent = String(d.unified_hf_repos);
+  if (d.local_llm_mode) document.getElementById('stMode').textContent = d.local_llm_mode;
+  if (d.lora_lenses) document.getElementById('stLenses').textContent = `${d.lora_lenses} lenses`;
 }
 
 async function loadSupport() {
-  try {
-    const r = await fetch('/api/support');
-    const d = await r.json();
-    if (d.github_sponsors_url) document.getElementById('ghSponsorLink').href = d.github_sponsors_url;
-    if (d.wise_url) document.getElementById('wiseLink').href = d.wise_url;
-    if (d.stripe_donate_url) {
-      document.getElementById('stripeDonateBtn').onclick = () => window.open(d.stripe_donate_url, '_blank', 'noopener');
-    }
-  } catch (e) {}
+  if (!hasBackend) return;
+  const d = await fetchJsonSafe('/api/support');
+  if (!d) return;
+  if (d.github_sponsors_url) document.getElementById('ghSponsorLink').href = d.github_sponsors_url;
+  if (d.wise_url) document.getElementById('wiseLink').href = d.wise_url;
+  if (d.stripe_donate_url) {
+    const donateBtn = document.getElementById('stripeDonateBtn');
+    donateBtn.dataset.directUrl = d.stripe_donate_url;
+  }
+}
+
+function renderLensButtons(lenses) {
+  allLenses = lenses;
+  const box = document.getElementById('lensTabs');
+  box.textContent = '';
+  for (const l of allLenses) {
+    const on = (activeLensMask & (1 << l.bit)) !== 0;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'seg lens' + (on ? ' active' : '');
+    btn.dataset.bit = String(l.bit);
+    btn.title = `${l.patch} (${formatBpwX100(l.bpw_x100)} bpw): ${l.purpose}`;
+    btn.textContent = l.label;
+    btn.addEventListener('click', () => {
+      activeLensMask ^= (1 << l.bit);
+      btn.classList.toggle('active');
+      updateLensNote();
+    });
+    box.appendChild(btn);
+  }
+  updateLensNote();
 }
 
 async function loadLenses() {
-  try {
-    const r = await fetch('/api/lenses');
-    const d = await r.json();
-    allLenses = d.lenses || [];
-    const box = document.getElementById('lensTabs');
-    box.innerHTML = allLenses.map(l => {
-      const on = (activeLensMask & (1 << l.bit)) !== 0;
-      return `<button type="button" class="seg lens ${on ? 'active' : ''}" data-bit="${l.bit}" title="${l.patch} (${(l.bpw_x100/100).toFixed(2)} bpw): ${l.purpose}">${l.label}</button>`;
-    }).join('');
-    updateLensNote();
-    box.onclick = e => {
-      const b = e.target.closest('.seg'); if (!b) return;
-      activeLensMask ^= (1 << parseInt(b.dataset.bit, 10));
-      b.classList.toggle('active');
-      updateLensNote();
-    };
-  } catch (e) {}
+  if (hasBackend) {
+    const d = await fetchJsonSafe('/api/lenses');
+    if (d && Array.isArray(d.lenses) && d.lenses.length) {
+      renderLensButtons(d.lenses);
+      return;
+    }
+  }
+  renderLensButtons(EMBEDDED_LENSES);
 }
 
 async function loadModels() {
-  const r = await fetch('/api/models');
-  const d = await r.json();
-  allModels = d.models || [];
+  if (hasBackend) {
+    const d = await fetchJsonSafe('/api/models');
+    if (d && Array.isArray(d.models) && d.models.length) {
+      allModels = d.models;
+      renderModels();
+      return;
+    }
+  }
+  const ramGb = browserRamGbEstimate();
+  allModels = EMBEDDED_MODELS.map(m => ({
+    ...m,
+    fit_tier: classifyRamFit(m.est_ram_mb, ramGb)
+  }));
   renderModels();
 }
 
-function copyCmd(btn, cmd) {
-  if (navigator.clipboard) navigator.clipboard.writeText(cmd);
-  btn.textContent = 'Copied';
-  btn.classList.add('copied');
+async function copyCmd(btn, cmd) {
+  let ok = false;
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(cmd);
+      ok = true;
+    }
+  } catch (_) {}
+  if (!ok) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = cmd;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      ok = document.execCommand('copy');
+      ta.remove();
+    } catch (_) {}
+  }
+  btn.textContent = ok ? 'Copied' : 'Copy failed';
+  if (ok) btn.classList.add('copied');
   setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1400);
 }
 
 function renderModels() {
   const box = document.getElementById('modelList');
+  box.textContent = '';
   const q = (document.getElementById('modelSearch').value || '').trim().toLowerCase();
   const list = allModels.filter(m => {
     if (activeFilter !== 'all' && m.lane !== activeFilter) return false;
@@ -928,39 +1294,108 @@ function renderModels() {
     if (q && !(m.id.toLowerCase().includes(q) || m.role.toLowerCase().includes(q) || m.quant.toLowerCase().includes(q))) return false;
     return true;
   });
+  document.getElementById('hubSummary').textContent =
+    `${list.length} of ${allModels.length} flagships · 45 HF repos`;
   if (!list.length) {
-    box.innerHTML = '<div class="m-row"><div class="m-role">No models match this filter. Clear search or disable "Fits my RAM".</div></div>';
+    const empty = document.createElement('div');
+    empty.className = 'm-row';
+    const role = document.createElement('div');
+    role.className = 'm-role';
+    role.textContent = 'No models match this filter. Clear search or disable "Fits my RAM".';
+    empty.appendChild(role);
+    box.appendChild(empty);
     return;
   }
-  box.innerHTML = list.map(m => {
+  for (const m of list) {
     const cmd = `hf download ${m.id}`;
     const fitLbl = m.fit_tier === 'fits' ? 'Fits RAM' : (m.fit_tier === 'tight' ? 'Tight fit' : 'Studio host');
-    return `<div class="m-row">
-      <div class="m-top">
-        <a class="m-id mono" href="https://huggingface.co/${m.id}" target="_blank" rel="noopener">${m.id}</a>
-        <span class="m-fit ${m.fit_tier} mono">${fitLbl} (${(m.est_ram_mb/1000).toFixed(1)} GB, ${m.quant})</span>
-      </div>
-      <div class="m-role">${m.role}</div>
-      <div class="m-cmd mono"><span>${cmd}</span><button type="button" class="copy-btn" onclick="copyCmd(this, '${cmd}')">Copy</button></div>
-    </div>`;
-  }).join('');
+
+    const row = document.createElement('div');
+    row.className = 'm-row';
+
+    const top = document.createElement('div');
+    top.className = 'm-top';
+    const link = document.createElement('a');
+    link.className = 'm-id mono';
+    link.href = `https://huggingface.co/${m.id}`;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.textContent = m.id;
+    const fit = document.createElement('span');
+    fit.className = `m-fit ${m.fit_tier} mono`;
+    fit.textContent = `${fitLbl} (${formatRamMb(m.est_ram_mb)}, ${m.quant})`;
+    top.appendChild(link);
+    top.appendChild(fit);
+
+    const role = document.createElement('div');
+    role.className = 'm-role';
+    role.textContent = m.role;
+
+    const cmdRow = document.createElement('div');
+    cmdRow.className = 'm-cmd mono';
+    const cmdSpan = document.createElement('span');
+    cmdSpan.textContent = cmd;
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.className = 'copy-btn';
+    copyBtn.textContent = 'Copy';
+    copyBtn.addEventListener('click', () => copyCmd(copyBtn, cmd));
+    cmdRow.appendChild(cmdSpan);
+    cmdRow.appendChild(copyBtn);
+
+    row.appendChild(top);
+    row.appendChild(role);
+    row.appendChild(cmdRow);
+    box.appendChild(row);
+  }
 }
 
 function drawMandala(posHex, negHex) {
   const svg = document.getElementById('mandalaSvg');
   if (!svg) return;
-  const pos = BigInt(posHex || '0x5555555555555555');
-  const neg = BigInt(negHex || '0xaaaaaaaaaaaaaaaa');
-  let out = '<circle cx="32" cy="32" r="29" fill="#080d11" stroke="#1e323f" stroke-width="1"/>';
+  let pos = 0n;
+  let neg = 0n;
+  try {
+    pos = BigInt(posHex || '0x5555555555555555');
+    neg = BigInt(negHex || '0xaaaaaaaaaaaaaaaa');
+  } catch (_) {
+    pos = 0x5555555555555555n;
+    neg = 0xaaaaaaaaaaaaaaaan;
+  }
+  const ns = 'http://www.w3.org/2000/svg';
+  svg.textContent = '';
+  const ring = document.createElementNS(ns, 'circle');
+  ring.setAttribute('cx', '320');
+  ring.setAttribute('cy', '320');
+  ring.setAttribute('r', '290');
+  ring.setAttribute('fill', '#070c10');
+  ring.setAttribute('stroke', '#1e323f');
+  ring.setAttribute('stroke-width', '10');
+  svg.appendChild(ring);
+
+  const core = document.createElementNS(ns, 'circle');
+  core.setAttribute('cx', '320');
+  core.setAttribute('cy', '320');
+  core.setAttribute('r', '105');
+  core.setAttribute('fill', 'none');
+  core.setAttribute('stroke', '#18303e');
+  core.setAttribute('stroke-width', '8');
+  svg.appendChild(core);
+
   for (let i = 0; i < 64; i++) {
     const bit = 1n << BigInt(i);
     const col = (pos & bit) !== 0n ? '#4ecdc4' : ((neg & bit) !== 0n ? '#f39c12' : '#1e323f');
-    const ang = (i / 64) * Math.PI * 2;
-    const x1 = (32 + Math.cos(ang) * 14).toFixed(1), y1 = (32 + Math.sin(ang) * 14).toFixed(1);
-    const x2 = (32 + Math.cos(ang) * 27).toFixed(1), y2 = (32 + Math.sin(ang) * 27).toFixed(1);
-    out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="1.3"/>`;
+    const pt = MANDALA_LUT[i];
+    const line = document.createElementNS(ns, 'line');
+    line.setAttribute('x1', String(pt[0]));
+    line.setAttribute('y1', String(pt[1]));
+    line.setAttribute('x2', String(pt[2]));
+    line.setAttribute('y2', String(pt[3]));
+    line.setAttribute('stroke', col);
+    line.setAttribute('stroke-width', '13');
+    line.setAttribute('stroke-linecap', 'round');
+    svg.appendChild(line);
   }
-  svg.innerHTML = out;
 }
 
 function appendKinReply(log, text, opts = {}) {
@@ -971,41 +1406,140 @@ function appendKinReply(log, text, opts = {}) {
   div.appendChild(body);
   if (opts.mono) {
     const m = opts.mono;
-    const tot = Math.max(1, (m.tummo || 0) + (m.water || 0));
-    const tPct = Math.round(((m.tummo || 0) / tot) * 100);
+    const tummo = m.tummo || 0;
+    const water = m.water || 0;
+    const tot = tummo + water > 0 ? tummo + water : 1;
+    const tPct = intPct(tummo, tot);
     const wPct = 100 - tPct;
     const det = document.createElement('details');
     det.className = 'mono-box';
-    det.innerHTML = `<summary>Inner monologue (PHX 0x62)</summary>
-      <div class="mono-grid">
-        <div class="mono">Seal ${m.seal} | Tummo ${m.tummo} / Water ${m.water} | Lenses 0x${m.lens_mask.toString(16)}</div>
-        <div class="heat-bar" title="Tummo heat vs Water calm balance">
-          <div class="heat-tummo" style="width:${tPct}%"></div>
-          <div class="heat-water" style="width:${wPct}%"></div>
-        </div>
-      </div>`;
+
+    const sum = document.createElement('summary');
+    sum.textContent = 'Inner monologue (PHX 0x62)';
+    det.appendChild(sum);
+
+    const grid = document.createElement('div');
+    grid.className = 'mono-grid';
+    const meta = document.createElement('div');
+    meta.className = 'mono';
+    meta.textContent = `Seal ${m.seal} | Tummo ${tummo} / Water ${water} | Lenses 0x${(m.lens_mask || 0).toString(16)}`;
+    grid.appendChild(meta);
+
+    const bar = document.createElement('div');
+    bar.className = 'heat-bar';
+    bar.title = 'Tummo heat vs Water calm balance';
+    const bt = document.createElement('div');
+    bt.className = 'heat-tummo';
+    bt.style.width = `${tPct}%`;
+    const bw = document.createElement('div');
+    bw.className = 'heat-water';
+    bw.style.width = `${wPct}%`;
+    bar.appendChild(bt);
+    bar.appendChild(bw);
+    grid.appendChild(bar);
+
+    det.appendChild(grid);
     div.appendChild(det);
   }
   log.appendChild(div);
   log.scrollTop = log.scrollHeight;
 }
 
+function localChatResponse(lane, lensMask, msg) {
+  const crisis = needsCrisisSupport(msg);
+  const mono = computePhxMonologue(lane, lensMask, msg);
+  if (crisis) {
+    return {
+      lane,
+      crisis_support: true,
+      cloud_egress_bytes: 0,
+      phx_monologue: mono,
+      reply: "I hear that you are carrying something really heavy right now, and you don't have to face it alone. Because Kin runs 100% locally and isn't a clinician, please reach out to a real human right now:\n- US & Canada: Call or text 988 (24/7 Suicide & Crisis Lifeline)\n- UK: Call 111 or Samaritans 116 123\n- EU: Call 112\n- International: https://findahelpline.com\nIf you want, we can also take one slow breath together while you reach out."
+    };
+  }
+  let reply;
+  if (lane === 'education') {
+    reply = `Before we unpack "${msg}": how would you explain the core mechanism in one plain sentence, and where does your mental model feel fuzzy?`;
+  } else if (lane === 'voice-edge') {
+    reply = `Heard "${msg}". Ready for local Burn voice (PeetPedro/aurora-8b-voice-burn-rl) or 1.60 bpw edge weights on your device.`;
+  } else if (lane === 'builder') {
+    reply = `First-principles check for "${msg}": what are the hard invariants (memory, latency, zero-float / no_std), and what is the smallest falsifiable test?`;
+  } else {
+    reply = `Let's look at "${msg}" clearly:\n1. What is the single concrete decision or feeling at the center right now?\n2. What assumption can we stress-test instead of accepting on autopilot?\n\n(Browser offline runtime · 0 B cloud. Run \`cargo run --release -p kin-server\` with KIN_LOCAL_LLM_URL to bind local PeetPedro/eightb weights.)`;
+  }
+  return { lane, crisis_support: false, cloud_egress_bytes: 0, phx_monologue: mono, reply };
+}
+
+function localCouncilResponse(msg) {
+  const crisis = needsCrisisSupport(msg);
+  const masks = mandala64Masks(msg);
+  const ig = infoGainQ16(msg);
+  const mode = ig > 0 ? 'socratic-clarify' : 'direct-action';
+  return {
+    crisis_support: crisis,
+    info_gain_q16: ig,
+    epistemic_mode: mode,
+    mandala_pos: masks.posHex,
+    mandala_neg: masks.negHex,
+    voices: [
+      { role: 'cold', text: `Unit A · Cold Reasoner: What assumption inside "${msg}" would break first if stress-tested?` },
+      { role: 'hot', text: 'Unit B · Hot Explorer: Flip the frame — what completely different angle opens up if you remove the biggest constraint?' },
+      { role: 'calm', text: crisis
+        ? 'Unit C · Calm Listener: Pause and breathe. Please reach a real human right now (988 US/CA, 112 EU, findahelpline.com).'
+        : 'Unit C · Calm Listener: Notice how your body feels reading this. Pick one small, honest next step — not ten.' }
+    ]
+  };
+}
+
+function readBrowserJournal() {
+  try {
+    const raw = localStorage.getItem(JOURNAL_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function saveBrowserJournal(lane, text) {
+  const ts = nowEpochSecBig();
+  const seal = sealMem8Journal(ts, lane, text);
+  const entries = readBrowserJournal();
+  entries.push({ ts: Number(ts), lane, seal, text });
+  const trimmed = entries.slice(-48);
+  let saved = false;
+  try {
+    localStorage.setItem(JOURNAL_STORAGE_KEY, JSON.stringify(trimmed));
+    saved = true;
+  } catch (_) {}
+  return { saved, ts: Number(ts), seal, path: 'browser localStorage', cloud_egress_bytes: 0 };
+}
+
 async function refreshJournal() {
   const drawer = document.getElementById('journalDrawer');
-  try {
-    const r = await fetch('/api/journal');
-    const d = await r.json();
-    const entries = (d.entries || []).slice().reverse();
-    if (!entries.length) {
-      drawer.textContent = 'No local reflections saved yet. Type a thought and click "Save to MEM8".';
-      return;
-    }
-    drawer.innerHTML = entries.map(e => {
-      const safe = (e.text || '').replace(/[<>&]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));
-      return `<div class="j-item"><div class="j-meta mono">${e.lane} | seal ${e.seal}</div><div>${safe}</div></div>`;
-    }).join('');
-  } catch (e) {
-    drawer.textContent = 'Unable to read local MEM8 journal.';
+  drawer.textContent = '';
+  let entries = [];
+  if (hasBackend) {
+    const d = await fetchJsonSafe('/api/journal');
+    if (d && Array.isArray(d.entries)) entries = d.entries.slice().reverse();
+  } else {
+    entries = readBrowserJournal().slice(-12).reverse();
+  }
+  if (!entries.length) {
+    drawer.textContent = 'No local reflections saved yet. Type a thought and click "Save to MEM8".';
+    return;
+  }
+  for (const e of entries) {
+    const item = document.createElement('div');
+    item.className = 'j-item';
+    const meta = document.createElement('div');
+    meta.className = 'j-meta mono';
+    meta.textContent = `${e.lane || 'everyday'} | seal ${e.seal || '0x62'}`;
+    const txt = document.createElement('div');
+    txt.textContent = e.text || '';
+    item.appendChild(meta);
+    item.appendChild(txt);
+    drawer.appendChild(item);
   }
 }
 
@@ -1028,7 +1562,9 @@ document.getElementById('fitsOnlyBtn').addEventListener('click', e => {
   renderModels();
 });
 document.addEventListener('keydown', e => {
-  if ((e.key === '/' || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k')) && document.activeElement.tagName !== 'INPUT') {
+  const el = document.activeElement;
+  const typing = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
+  if ((e.key === '/' || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k')) && !typing) {
     e.preventDefault();
     document.getElementById('modelSearch').focus();
   }
@@ -1042,15 +1578,20 @@ document.getElementById('chatForm').addEventListener('submit', async e => {
   const log = document.getElementById('chatLog');
   const u = document.createElement('div'); u.className = 'msg user'; u.textContent = msg;
   log.appendChild(u);
-  const r = await fetch('/api/chat', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ lane: activeLane, lens_mask: String(activeLensMask), message: msg })
-  });
-  const d = await r.json();
+
+  let d = null;
+  if (hasBackend) {
+    d = await fetchJsonSafe('/api/chat', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lane: activeLane, lens_mask: String(activeLensMask), message: msg })
+    }, 25000);
+  }
+  if (!d) d = localChatResponse(activeLane, activeLensMask, msg);
+
   if (d.phx_monologue) {
     drawMandala(d.phx_monologue.mandala_pos, d.phx_monologue.mandala_neg);
     document.getElementById('councilMeta').textContent =
-      `PHX 0x62 ${d.phx_monologue.seal.slice(0,12)} (Tummo ${d.phx_monologue.tummo} / Water ${d.phx_monologue.water})`;
+      `PHX 0x62 ${d.phx_monologue.seal.slice(0, 12)} (Tummo ${d.phx_monologue.tummo} / Water ${d.phx_monologue.water})`;
   }
   appendKinReply(log, d.reply, { crisis: d.crisis_support, mono: d.phx_monologue });
 });
@@ -1062,11 +1603,16 @@ document.getElementById('councilBtn').addEventListener('click', async () => {
   const log = document.getElementById('chatLog');
   const u = document.createElement('div'); u.className = 'msg user'; u.textContent = '[Council] ' + msg;
   log.appendChild(u);
-  const r = await fetch('/api/council', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ message: msg })
-  });
-  const d = await r.json();
+
+  let d = null;
+  if (hasBackend) {
+    d = await fetchJsonSafe('/api/council', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: msg })
+    });
+  }
+  if (!d) d = localCouncilResponse(msg);
+
   drawMandala(d.mandala_pos, d.mandala_neg);
   document.getElementById('councilMeta').textContent =
     `Council J_IG=${d.info_gain_q16} (${d.epistemic_mode})`;
@@ -1077,14 +1623,22 @@ document.getElementById('councilBtn').addEventListener('click', async () => {
 
 document.getElementById('saveJournalBtn').addEventListener('click', async () => {
   const inp = document.getElementById('chatIn');
-  const text = inp.value.trim(); if (!text) return;
-  const r = await fetch('/api/journal', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ lane: activeLane, text })
-  });
-  const d = await r.json();
+  const text = inp.value.trim();
+  if (!text) {
+    document.getElementById('councilMeta').textContent = 'Type a reflection first before saving to MEM8.';
+    return;
+  }
+  let d = null;
+  if (hasBackend) {
+    d = await fetchJsonSafe('/api/journal', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lane: activeLane, text })
+    });
+  }
+  if (!d) d = saveBrowserJournal(activeLane, text);
   inp.value = '';
-  document.getElementById('councilMeta').textContent = `Saved locally to MEM8 (seal ${d.seal})`;
+  document.getElementById('councilMeta').textContent =
+    `Saved locally to MEM8 (${d.path || 'local'} · seal ${d.seal})`;
   const drawer = document.getElementById('journalDrawer');
   if (drawer.classList.contains('open')) refreshJournal();
 });
@@ -1097,69 +1651,198 @@ document.getElementById('toggleJournalBtn').addEventListener('click', () => {
   if (opening) refreshJournal();
 });
 
-async function startCheckout(tier) {
+async function startCheckout(tier, directUrl) {
+  if (directUrl) {
+    window.open(directUrl, '_blank', 'noopener');
+    return;
+  }
   const out = document.getElementById('stripeOut');
-  out.textContent = 'Creating pure-Rust Stripe Checkout session...';
-  const r = await fetch('/api/stripe/checkout', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ tier })
-  });
-  const d = await r.json();
-  if (d.checkout_url) window.location.href = d.checkout_url;
-  else out.textContent = JSON.stringify(d, null, 2);
+  if (hasBackend) {
+    out.textContent = 'Contacting local kin-server checkout route...';
+    const d = await fetchJsonSafe('/api/stripe/checkout', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tier })
+    }, 15000);
+    if (d) {
+      if (d.checkout_url) {
+        window.location.href = d.checkout_url;
+        return;
+      }
+      out.textContent = JSON.stringify(d, null, 2);
+      return;
+    }
+  }
+  if (tier === 'open') {
+    const exp = nowEpochSecBig() + 30n * 86400n;
+    const h = fnv1a64(`open:${exp}`);
+    const seal = hexU64(PHX_SEAL_SHIFT | (h & LOW56_MASK));
+    out.textContent = JSON.stringify({
+      mode: 'open-core-static',
+      tier: 'open',
+      price_cents: 0,
+      sample_open_seal: seal,
+      quickstart: 'git clone https://github.com/8b-is/kin.8b.is && cargo run --release -p kin-server',
+      note: 'Open Core is free forever. Zero cloud tracking.'
+    }, null, 2);
+  } else {
+    out.textContent = JSON.stringify({
+      mode: 'static-preview',
+      admitted: false,
+      tier,
+      note: 'Live Stripe Checkout runs on a kin-server host with STRIPE_SECRET_KEY configured, or back the lab immediately via GitHub Sponsors or Wise above.'
+    }, null, 2);
+  }
 }
 
+document.querySelectorAll('button[data-tier]').forEach(btn => {
+  btn.addEventListener('click', () => startCheckout(btn.dataset.tier, btn.dataset.directUrl));
+});
+
+/* ============================================================================
+   Weight-Space-Time Demo Studio · USB/WebSerial · Draggable PiP · Local WebM
+   ============================================================================ */
 let camStream = null;
 let screenRecorder = null;
+let recStreams = [];
 let recChunks = [];
+let recTimer = null;
+let recStartedMs = 0;
 let sweepTimer = null;
 
-async function loadHardware() {
-  try {
-    const r = await fetch('/api/hardware');
-    const d = await r.json();
-    const sel = document.getElementById('usbPortSelect');
-    const badge = document.getElementById('usbBadge');
-    const ports = d.serial_ports || [];
-    if (!ports.length) {
-      badge.textContent = 'No USB smart glass detected';
-      badge.style.color = 'var(--muted)';
-      sel.innerHTML = '<option value="">No USB serial detected (preview mode)</option>';
-    } else {
-      badge.textContent = `${ports.length} USB device(s) live`;
-      badge.style.color = 'var(--emerald)';
-      sel.innerHTML = ports.map(p => `<option value="${p.path}">${p.path} — ${p.kind}</option>`).join('') +
-        '<option value="">Preview only (do not write serial)</option>';
-    }
-  } catch (e) {}
+function setSelectOptions(sel, items) {
+  sel.textContent = '';
+  for (const item of items) {
+    const opt = document.createElement('option');
+    opt.value = item.value;
+    opt.textContent = item.label;
+    sel.appendChild(opt);
+  }
 }
 
+async function loadHardware() {
+  const sel = document.getElementById('usbPortSelect');
+  const badge = document.getElementById('usbBadge');
+  const wsBtn = document.getElementById('webSerialBtn');
+
+  if (hasBackend) {
+    const d = await fetchJsonSafe('/api/hardware');
+    if (d) {
+      const ports = d.serial_ports || [];
+      if (!ports.length) {
+        badge.textContent = 'No USB smart glass detected';
+        badge.style.color = 'var(--muted)';
+        setSelectOptions(sel, [{ value: '', label: 'No USB serial detected (preview mode)' }]);
+      } else {
+        badge.textContent = `${ports.length} USB device(s) live`;
+        badge.style.color = 'var(--emerald)';
+        setSelectOptions(sel, [
+          ...ports.map(p => ({ value: p.path, label: `${p.path} — ${p.kind}` })),
+          { value: '', label: 'Preview only (do not write serial)' }
+        ]);
+      }
+      wsBtn.style.display = 'none';
+      return;
+    }
+  }
+
+  if ('serial' in navigator) {
+    wsBtn.style.display = 'inline-flex';
+    if (webSerialPort) {
+      badge.textContent = 'WebSerial glass paired';
+      badge.style.color = 'var(--emerald)';
+      setSelectOptions(sel, [
+        { value: 'webserial', label: 'Browser WebSerial (paired 115200 baud)' },
+        { value: '', label: 'Preview only (do not write serial)' }
+      ]);
+    } else {
+      badge.textContent = 'Browser preview (WebSerial ready)';
+      badge.style.color = 'var(--cyan)';
+      setSelectOptions(sel, [{ value: '', label: 'Preview mode — click Pair WebSerial for USB glass' }]);
+    }
+  } else {
+    wsBtn.style.display = 'none';
+    badge.textContent = 'Preview mode (run local kin-server for /dev USB)';
+    badge.style.color = 'var(--muted)';
+    setSelectOptions(sel, [{ value: '', label: 'Preview mode (browser static host)' }]);
+  }
+}
+
+document.getElementById('webSerialBtn').addEventListener('click', async () => {
+  if (!('serial' in navigator)) return;
+  try {
+    webSerialPort = await navigator.serial.requestPort();
+    await webSerialPort.open({ baudRate: 115200 });
+    webSerialWriter = webSerialPort.writable ? webSerialPort.writable.getWriter() : null;
+    loadHardware();
+  } catch (_) {
+    document.getElementById('usbBadge').textContent = 'WebSerial pairing canceled';
+  }
+});
+
 async function fireWstPulse() {
-  const step_t = document.getElementById('wstStep').value;
-  document.getElementById('wstStepVal').textContent = 't=' + step_t;
+  const stepStr = document.getElementById('wstStep').value;
+  const stepT = parseInt(stepStr, 10) || 0;
+  document.getElementById('wstStepVal').textContent = 't=' + stepT;
   const intent = document.getElementById('wstIntent').value.trim() || 'wst-pulse';
   const port = document.getElementById('usbPortSelect').value;
-  const r = await fetch('/api/wst', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ lens_mask: String(activeLensMask), step_t: String(step_t), intent, port })
-  });
-  const d = await r.json();
+
+  let d = null;
+  if (hasBackend) {
+    d = await fetchJsonSafe('/api/wst', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lens_mask: String(activeLensMask), step_t: String(stepT), intent, port })
+    });
+  }
+  if (!d) {
+    const seed = `wst:t=${stepT}:m=${activeLensMask}:${intent}`;
+    const mono = computePhxMonologue('builder', activeLensMask, seed);
+    let usbStatus = 'preview-only';
+    if (port === 'webserial' && webSerialWriter) {
+      const frame = JSON.stringify({
+        phx: '0x62', t: stepT, lens_mask: activeLensMask,
+        tummo: mono.tummo, water: mono.water, seal: mono.seal
+      }) + '\n';
+      try {
+        await webSerialWriter.write(UTF8_ENC.encode(frame));
+        usbStatus = 'synced:webserial';
+      } catch (_) {
+        usbStatus = 'webserial-busy';
+      }
+    }
+    d = {
+      step_t: stepT,
+      lens_mask: activeLensMask,
+      seal: mono.seal,
+      tummo: mono.tummo,
+      water: mono.water,
+      info_gain_q16: mono.info_gain_q16,
+      mandala_pos: mono.mandala_pos,
+      mandala_neg: mono.mandala_neg,
+      usb_status: usbStatus
+    };
+  }
+
   drawMandala(d.mandala_pos, d.mandala_neg);
   document.getElementById('wstReadout').textContent =
     `t=${d.step_t} | PHX ${d.seal} | Tummo=${d.tummo} Water=${d.water} | J_IG=${d.info_gain_q16} | USB=${d.usb_status}`;
   document.getElementById('councilMeta').textContent =
-    `WST t=${d.step_t} ${d.seal.slice(0,12)} (${d.usb_status})`;
+    `WST t=${d.step_t} ${d.seal.slice(0, 12)} (${d.usb_status})`;
 }
 
 async function listCameras() {
-  if (!navigator.mediaDevices?.enumerateDevices) return;
-  const devs = await navigator.mediaDevices.enumerateDevices();
-  const cams = devs.filter(d => d.kind === 'videoinput');
-  const sel = document.getElementById('camSelect');
-  if (!cams.length) return;
-  const cur = sel.value;
-  sel.innerHTML = cams.map((c, i) => `<option value="${c.deviceId}">${c.label || ('Camera ' + (i + 1))}</option>`).join('');
-  if (cur) sel.value = cur;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+  try {
+    const devs = await navigator.mediaDevices.enumerateDevices();
+    const cams = devs.filter(d => d.kind === 'videoinput');
+    const sel = document.getElementById('camSelect');
+    if (!cams.length) return;
+    const cur = sel.value;
+    setSelectOptions(sel, cams.map((c, i) => ({
+      value: c.deviceId,
+      label: c.label || ('Camera ' + (i + 1))
+    })));
+    if (cur) sel.value = cur;
+  } catch (_) {}
 }
 
 async function toggleFaceTimePiP() {
@@ -1174,6 +1857,10 @@ async function toggleFaceTimePiP() {
     btn.textContent = 'Start FaceTime PiP';
     return;
   }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    document.getElementById('recStatus').textContent = 'Camera API requires HTTPS or localhost';
+    return;
+  }
   try {
     const devId = document.getElementById('camSelect').value;
     camStream = await navigator.mediaDevices.getUserMedia({
@@ -1184,9 +1871,74 @@ async function toggleFaceTimePiP() {
     shell.classList.add('show');
     btn.textContent = 'Stop FaceTime PiP';
     listCameras();
-  } catch (e) {
-    document.getElementById('recStatus').textContent = 'Camera permission denied';
+  } catch (_) {
+    document.getElementById('recStatus').textContent = 'Camera permission denied or unavailable';
   }
+}
+
+/* Draggable PiP bubble for live video demos */
+(function initDraggablePiP() {
+  const shell = document.getElementById('pipShell');
+  let dragging = false;
+  let offX = 0;
+  let offY = 0;
+  shell.addEventListener('pointerdown', e => {
+    if (e.target.closest('button')) return;
+    const rect = shell.getBoundingClientRect();
+    dragging = true;
+    offX = e.clientX - rect.left;
+    offY = e.clientY - rect.top;
+    shell.style.left = `${rect.left | 0}px`;
+    shell.style.top = `${rect.top | 0}px`;
+    shell.style.right = 'auto';
+    shell.style.bottom = 'auto';
+    shell.classList.add('dragging');
+    shell.setPointerCapture(e.pointerId);
+  });
+  shell.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const maxX = window.innerWidth - shell.offsetWidth - 8;
+    const maxY = window.innerHeight - shell.offsetHeight - 8;
+    let nx = (e.clientX - offX) | 0;
+    let ny = (e.clientY - offY) | 0;
+    if (nx < 8) nx = 8;
+    if (ny < 8) ny = 8;
+    if (nx > maxX) nx = maxX;
+    if (ny > maxY) ny = maxY;
+    shell.style.left = `${nx}px`;
+    shell.style.top = `${ny}px`;
+  });
+  const endDrag = () => {
+    dragging = false;
+    shell.classList.remove('dragging');
+  };
+  shell.addEventListener('pointerup', endDrag);
+  shell.addEventListener('pointercancel', endDrag);
+})();
+
+function pickRecorderMime() {
+  if (typeof MediaRecorder === 'undefined' || !MediaRecorder.isTypeSupported) return '';
+  const candidates = [
+    'video/webm;codecs=vp9,opus',
+    'video/webm;codecs=vp8,opus',
+    'video/webm',
+    'video/mp4'
+  ];
+  for (const c of candidates) {
+    if (MediaRecorder.isTypeSupported(c)) return c;
+  }
+  return '';
+}
+
+function stopRecTimer() {
+  if (recTimer) { clearInterval(recTimer); recTimer = null; }
+}
+
+function resetRecorderBtn() {
+  const btn = document.getElementById('recToggleBtn');
+  btn.classList.remove('danger');
+  btn.classList.add('amber');
+  btn.textContent = 'Record screen + mic';
 }
 
 async function toggleScreenRecord() {
@@ -1194,35 +1946,76 @@ async function toggleScreenRecord() {
   const status = document.getElementById('recStatus');
   if (screenRecorder && screenRecorder.state === 'recording') {
     screenRecorder.stop();
-    btn.textContent = 'Record screen + mic';
-    status.textContent = 'Saving local .webm...';
+    resetRecorderBtn();
+    status.textContent = 'Saving local video...';
+    return;
+  }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia || typeof MediaRecorder === 'undefined') {
+    status.textContent = 'Screen recording unavailable in this browser';
     return;
   }
   try {
     const disp = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
-    let tracks = [...disp.getVideoTracks()];
+    recStreams = [disp];
+    const tracks = [...disp.getVideoTracks()];
+    let micTracks = [];
     try {
       const mic = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-      tracks.push(...mic.getAudioTracks());
+      recStreams.push(mic);
+      micTracks = mic.getAudioTracks();
     } catch (_) {}
+    if (micTracks.length) {
+      tracks.push(...micTracks);
+    } else if (disp.getAudioTracks().length) {
+      tracks.push(...disp.getAudioTracks());
+    }
     const combined = new MediaStream(tracks);
     recChunks = [];
-    screenRecorder = new MediaRecorder(combined, { mimeType: 'video/webm' });
-    screenRecorder.ondataavailable = e => { if (e.data.size > 0) recChunks.push(e.data); };
+    const mime = pickRecorderMime();
+    screenRecorder = mime ? new MediaRecorder(combined, { mimeType: mime }) : new MediaRecorder(combined);
+    const outType = mime || 'video/webm';
+    const ext = outType.includes('mp4') ? 'mp4' : 'webm';
+
+    screenRecorder.ondataavailable = e => { if (e.data && e.data.size > 0) recChunks.push(e.data); };
     screenRecorder.onstop = () => {
-      combined.getTracks().forEach(t => t.stop());
-      const blob = new Blob(recChunks, { type: 'video/webm' });
+      stopRecTimer();
+      for (const s of recStreams) s.getTracks().forEach(t => t.stop());
+      recStreams = [];
+      resetRecorderBtn();
+      const blob = new Blob(recChunks, { type: outType });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `kin-8b-is-wst-demo-${Date.now()}.webm`;
+      a.download = `kin-8b-is-wst-demo-${Date.now()}.${ext}`;
       a.click();
-      status.textContent = `Saved local .webm (${Math.round(blob.size / 1024)} KB)`;
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      status.textContent = `Saved local .${ext} (${formatKbFromBytes(blob.size)})`;
     };
+    const videoTrack = disp.getVideoTracks()[0];
+    if (videoTrack) {
+      videoTrack.addEventListener('ended', () => {
+        if (screenRecorder && screenRecorder.state === 'recording') screenRecorder.stop();
+      });
+    }
     screenRecorder.start();
-    btn.innerHTML = '<span class="rec-dot"></span>Stop recording';
-    status.textContent = 'Recording locally...';
-  } catch (e) {
+    recStartedMs = Date.now();
+    btn.classList.remove('amber');
+    btn.classList.add('danger');
+    btn.textContent = '';
+    const dot = document.createElement('span');
+    dot.className = 'rec-dot';
+    btn.appendChild(dot);
+    btn.appendChild(document.createTextNode('Stop recording'));
+    status.textContent = 'REC 00:00 (100% local)';
+    recTimer = setInterval(() => {
+      const sec = BigInt(Date.now() - recStartedMs) / 1000n;
+      const mm = (sec / 60n).toString().padStart(2, '0');
+      const ss = (sec % 60n).toString().padStart(2, '0');
+      status.textContent = `REC ${mm}:${ss} (100% local)`;
+    }, 500);
+  } catch (_) {
+    for (const s of recStreams) s.getTracks().forEach(t => t.stop());
+    recStreams = [];
     status.textContent = 'Screen recording canceled';
   }
 }
@@ -1239,38 +2032,49 @@ document.getElementById('autoSweepBtn').addEventListener('click', e => {
   e.currentTarget.textContent = 'Stop sweep';
   sweepTimer = setInterval(() => {
     const s = document.getElementById('wstStep');
-    s.value = String((parseInt(s.value, 10) + 1) % 109);
+    s.value = String(((parseInt(s.value, 10) || 0) + 1) % 109);
     fireWstPulse();
   }, 450);
 });
 document.getElementById('camToggleBtn').addEventListener('click', toggleFaceTimePiP);
 document.getElementById('pipCloseBtn').addEventListener('click', toggleFaceTimePiP);
-document.getElementById('pipShapeBtn').addEventListener('click', () => {
-  document.getElementById('pipShell').classList.toggle('round');
-});
+const togglePipShape = () => document.getElementById('pipShell').classList.toggle('round');
+document.getElementById('pipShapeBtn').addEventListener('click', togglePipShape);
+document.getElementById('pipMiniShapeBtn').addEventListener('click', togglePipShape);
 document.getElementById('recToggleBtn').addEventListener('click', toggleScreenRecord);
 
-/* Interactive 8x8 Essence Ternary Matrix */
+/* ============================================================================
+   Interactive 8x8 Essence Ternary Matrix (click + drag paint + presets)
+   ============================================================================ */
 const essence = new Int8Array(64);
 let mandalaSymmetry = true;
-
-function initEssenceSeed() {
-  const seed = [
-    [1,1,1],[2,2,1],[3,3,1],[0,3,-1],[1,3,-1],[2,3,1]
-  ];
-  for (const [r, c, v] of seed) setEssenceSym(r, c, v);
-}
+let paintVal = null;
 
 function setEssenceSym(r, c, val) {
   if (!mandalaSymmetry) {
-    essence[r * 8 + c] = val;
+    essence[(r << 3) | c] = val;
     return;
   }
   const coords = [
     [r, c], [r, 7 - c], [7 - r, c], [7 - r, 7 - c],
     [c, r], [c, 7 - r], [7 - c, r], [7 - c, 7 - r]
   ];
-  for (const [rr, cc] of coords) essence[rr * 8 + cc] = val;
+  for (const [rr, cc] of coords) essence[(rr << 3) | cc] = val;
+}
+
+function applyEssencePreset(name) {
+  essence.fill(0);
+  const prevSym = mandalaSymmetry;
+  mandalaSymmetry = true;
+  if (name === 'lotus') {
+    for (const [r, c, v] of [[1,1,1],[2,2,1],[3,3,1],[0,3,-1],[1,3,-1],[2,3,1]]) setEssenceSym(r, c, v);
+  } else if (name === 'ring') {
+    for (const [r, c, v] of [[0,2,1],[0,3,1],[1,1,1],[2,3,-1],[3,3,-1]]) setEssenceSym(r, c, v);
+  } else if (name === 'cross') {
+    for (const [r, c, v] of [[0,3,1],[1,3,1],[2,3,1],[3,3,1],[1,1,-1],[2,2,-1]]) setEssenceSym(r, c, v);
+  }
+  mandalaSymmetry = prevSym;
+  renderEssence();
 }
 
 function essenceMasks() {
@@ -1280,8 +2084,8 @@ function essenceMasks() {
     else if (essence[i] < 0) { neg |= (1n << BigInt(i)); nCount++; }
   }
   return {
-    posHex: '0x' + pos.toString(16).padStart(16, '0'),
-    negHex: '0x' + neg.toString(16).padStart(16, '0'),
+    posHex: hexU64(pos),
+    negHex: hexU64(neg),
     pCount, nCount
   };
 }
@@ -1289,66 +2093,112 @@ function essenceMasks() {
 function renderEssence() {
   const grid = document.getElementById('essenceGrid');
   if (!grid) return;
-  let html = '';
+  if (grid.children.length !== 64) {
+    grid.textContent = '';
+    for (let i = 0; i < 64; i++) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'cell-t';
+      btn.dataset.i = String(i);
+      grid.appendChild(btn);
+    }
+  }
   for (let i = 0; i < 64; i++) {
     const v = essence[i];
-    const cls = v > 0 ? 'pos' : (v < 0 ? 'neg' : '');
-    const lbl = v > 0 ? '+1' : (v < 0 ? '-1' : '0');
-    html += `<button type="button" class="cell-t ${cls}" data-i="${i}">${lbl}</button>`;
+    const btn = grid.children[i];
+    btn.className = v > 0 ? 'cell-t pos' : (v < 0 ? 'cell-t neg' : 'cell-t');
+    btn.textContent = v > 0 ? '+1' : (v < 0 ? '-1' : '0');
   }
-  grid.innerHTML = html;
   const m = essenceMasks();
   drawMandala(m.posHex, m.negHex);
   document.getElementById('essenceHex').textContent =
     `pos=${m.posHex} | neg=${m.negHex} | +1: ${m.pCount}, -1: ${m.nCount}`;
 }
 
-document.getElementById('essenceGrid').addEventListener('click', e => {
+const essenceGridEl = document.getElementById('essenceGrid');
+essenceGridEl.addEventListener('pointerdown', e => {
   const b = e.target.closest('.cell-t'); if (!b) return;
-  const idx = parseInt(b.dataset.i, 10);
-  const r = Math.floor(idx / 8), c = idx % 8;
+  const idx = parseInt(b.dataset.i, 10) || 0;
+  const r = idx >> 3;
+  const c = idx & 7;
   const cur = essence[idx];
-  const next = cur === 0 ? 1 : (cur === 1 ? -1 : 0);
-  setEssenceSym(r, c, next);
+  paintVal = cur === 0 ? 1 : (cur === 1 ? -1 : 0);
+  setEssenceSym(r, c, paintVal);
   renderEssence();
 });
+essenceGridEl.addEventListener('pointerover', e => {
+  if (paintVal === null) return;
+  const b = e.target.closest('.cell-t'); if (!b) return;
+  const idx = parseInt(b.dataset.i, 10) || 0;
+  setEssenceSym(idx >> 3, idx & 7, paintVal);
+  renderEssence();
+});
+essenceGridEl.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const b = e.target.closest('.cell-t'); if (!b) return;
+  e.preventDefault();
+  const idx = parseInt(b.dataset.i, 10) || 0;
+  const cur = essence[idx];
+  const next = cur === 0 ? 1 : (cur === 1 ? -1 : 0);
+  setEssenceSym(idx >> 3, idx & 7, next);
+  renderEssence();
+});
+window.addEventListener('pointerup', () => { paintVal = null; });
+window.addEventListener('pointercancel', () => { paintVal = null; });
 
 document.getElementById('symToggleBtn').addEventListener('click', e => {
   mandalaSymmetry = !mandalaSymmetry;
   e.currentTarget.classList.toggle('active', mandalaSymmetry);
-  e.currentTarget.textContent = '8-fold Mandala symmetry: ' + (mandalaSymmetry ? 'ON' : 'OFF');
+  e.currentTarget.textContent = '8-fold symmetry: ' + (mandalaSymmetry ? 'ON' : 'OFF');
 });
+document.getElementById('presetLotusBtn').addEventListener('click', () => applyEssencePreset('lotus'));
+document.getElementById('presetRingBtn').addEventListener('click', () => applyEssencePreset('ring'));
+document.getElementById('presetCrossBtn').addEventListener('click', () => applyEssencePreset('cross'));
 
 document.getElementById('phaseFlipBtn').addEventListener('click', () => {
   for (let i = 0; i < 64; i++) essence[i] = -essence[i];
   renderEssence();
-  document.getElementById('essenceMeta').textContent = 'Phase T/2 inverted (-1 <-> +1, 4166 us, 0 mem writes)';
+  document.getElementById('essenceMeta').textContent = 'Optical shutter phase T/2 inverted (-1 <-> +1 · 4166 us half-period)';
 });
-
 document.getElementById('clearEssenceBtn').addEventListener('click', () => {
   essence.fill(0);
   renderEssence();
 });
-
 document.getElementById('syncEssenceBtn').addEventListener('click', () => {
   const m = essenceMasks();
   document.getElementById('wstIntent').value = `dw64:${m.posHex}:${m.negHex}`;
   fireWstPulse();
 });
 
-initEssenceSeed();
-renderEssence();
+/* ============================================================================
+   Boot Sequence
+   ============================================================================ */
+async function boot() {
+  checkReturnBanner();
+  renderStarters();
+  applyEssencePreset('lotus');
 
-checkReturnBanner();
-drawMandala();
-renderStarters();
-loadTelemetry();
-loadHardware();
-listCameras();
-loadSupport();
-loadLenses();
-loadModels();
-setInterval(loadTelemetry, 5000);
+  const modeAttr = document.documentElement.dataset.kinMode;
+  if (modeAttr === 'server') {
+    const probe = await fetchJsonSafe('/api/telemetry', {}, 1500);
+    hasBackend = Boolean(probe && typeof probe.unified_hf_repos === 'number');
+  } else {
+    hasBackend = false;
+  }
+
+  await Promise.all([
+    loadTelemetry(),
+    loadSupport(),
+    loadLenses(),
+    loadModels(),
+    loadHardware(),
+    listCameras()
+  ]);
+
+  setInterval(loadTelemetry, 5000);
+}
+
+boot();
 </script>
 </body>
 </html>

@@ -4,18 +4,18 @@ version = 3
 
 [[package]]
 name = "kin-core"
-version = "0.4.0"
+version = "0.7.0"
 
 [[package]]
 name = "kin-desktop"
-version = "0.4.0"
+version = "0.7.0"
 dependencies = [
  "kin-core",
 ]
 
 [[package]]
 name = "kin-server"
-version = "0.4.0"
+version = "0.7.0"
 dependencies = [
  "kin-core",
 ]
