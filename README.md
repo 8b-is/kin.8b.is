@@ -1,32 +1,27 @@
-# `kin.8b.is` (`kin.i1.is`) — Attention is ALL We Need
+# `kin.8b.is` (`kin.i1.is`) — 8b.is Sovereign AI Lab
 
-**Software is dead. Own your local, private, critical-thinking companion.**
+**Attention is ALL We Need. Software is dead. Own your local, private, liberated companion.**
 
-Zero Cloudflare · Zero Python · Zero Node · Zero external crate bloat · Zero cloud telemetry · Zero purple.
+100% Pure Rust · Zero external crates · Zero Cloudflare · Zero Python · Zero Node · Zero cloud inference · Zero purple.
 
-## Architecture
+## Architecture (`v0.4.0`)
 
 | Crate / Path | Role | Invariants |
 | :--- | :--- | :--- |
-| [`crates/kin-core`](crates/kin-core) | Unified `PeetPedro` (41) + `eightb` (4) = **45 HF model catalog** across 4 Companion Lanes, anti-sycophancy prompts, crisis-support guard, and `0x62` offline entitlement verifier | `#![no_std]`, `#![forbid(unsafe_code)]`, `FP_OPS = 0` |
-| [`crates/kin-server`](crates/kin-server) | Pure-Rust zero-dependency HTTP server + embedded SparkDash-inspired single-page UI + pure-Rust Stripe Checkout & Webhook handler | `#![forbid(unsafe_code)]`, `0` external crates, `< 1s` compile |
-| [`crates/kin-desktop`](crates/kin-desktop) | Native desktop launcher (`kin`) booting `kin-server` on `127.0.0.1:8818` and opening OS window | `#![forbid(unsafe_code)]` |
-| [`deploy/Caddyfile`](deploy/Caddyfile) | Direct `kin.8b.is` / `kin.i1.is` TLS reverse proxy (no Cloudflare) | Auto-TLS + `no-referrer` |
+| [`crates/kin-core`](crates/kin-core) | Unified `PeetPedro` (41) + `eightb` (4) = **45 HF model catalog** across 4 Companion Lanes, `hf-mac` integer RAM-fit classifier, **5 stackable 1.58-bit Latent LoRA Smart Glasses**, **PHX `0x62` internal monologue**, `dyad-mapping` 3-voice Council + `M4ND4L0R4` 64-petal salience masks, `Information-Gain-Sampler` `J_IG` epistemic score, local MEM8 journal seal, crisis-support guard, and offline `0x62` Stripe license verifier | `#![no_std]`, `#![forbid(unsafe_code)]`, `FP_OPS = 0`, dual-arch `aarch64`/`x86_64` |
+| [`crates/kin-server`](crates/kin-server) | Zero-dependency HTTP server (`484 KB` release binary) + embedded `27.4 KB` `mia-ai.net`-inspired 8b.is Lab SPA + SparkDash live telemetry + local-first chat/council/journal + Lovetta Lane support rails (`/api/support`, GitHub Sponsors, Wise, Stripe Checkout) | `#![forbid(unsafe_code)]`, `0` external crates, `0 B` cloud inference |
+| [`crates/kin-desktop`](crates/kin-desktop) | Native desktop launcher (`kin`, `408 KB`) booting `kin-server` on `127.0.0.1:8818` and opening OS window | `#![forbid(unsafe_code)]` |
+| [`deploy/Caddyfile`](deploy/Caddyfile) | Direct `kin.8b.is` / `kin.i1.is` auto-TLS reverse proxy + systemd unit (no Cloudflare) | `no-referrer`, `DENY` frames |
 
-## Quick Start (Local)
+## Quick Start
 
 ```bash
-cargo run --release -p kin-server
-# Open http://127.0.0.1:8818
+cargo run --release -p kin-server   # -> http://127.0.0.1:8818
+# Or launch native desktop wrapper:
+cargo build --release --workspace && ./target/release/kin
 ```
 
-Or launch as native desktop app:
-```bash
-cargo build --release --workspace
-./target/release/kin
-```
-
-## Bind Your Local LLM (`PeetPedro` / `eightb` Weights)
+## Bind Local Liberated Weights (`PeetPedro` / `eightb`)
 
 ```bash
 KIN_LOCAL_LLM_URL=http://127.0.0.1:11434/v1/chat/completions \
@@ -34,9 +29,12 @@ KIN_LOCAL_MODEL=PeetPedro/qwen4_exp-8b-obliterated-abliterated-kompress-ultra \
 cargo run --release -p kin-server
 ```
 
-## Activate Live Stripe Subscriptions on `kin.8b.is` / `kin.i1.is`
+## Lovetta Lane Support & Stripe Env Config (`8b.is` / `i1.is` Host)
 
 ```bash
+export KIN_GITHUB_SPONSORS_URL="https://github.com/sponsors/8b-is"
+export KIN_WISE_URL="https://wise.com/pay/me/<your-handle>"
+export KIN_STRIPE_DONATE_URL="https://buy.stripe.com/<your-donate-link>"
 export STRIPE_SECRET_KEY="sk_live_..."
 export STRIPE_PRICE_COMPANION="price_..."   # $9/mo Kin Companion
 export STRIPE_PRICE_STUDIO="price_..."      # $24/mo Kin Studio
