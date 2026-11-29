@@ -1208,7 +1208,10 @@ async function toggleScreenRecord() {
     const combined = new MediaStream(tracks);
     recChunks = [];
     const recStart = Date.now();
-    screenRecorder = new MediaRecorder(combined, { mimeType: 'video/webm' });
+    const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')
+      ? 'video/webm;codecs=vp9,opus'
+      : (MediaRecorder.isTypeSupported('video/webm') ? 'video/webm' : '');
+    screenRecorder = mime ? new MediaRecorder(combined, { mimeType: mime }) : new MediaRecorder(combined);
     screenRecorder.ondataavailable = e => {
       if (e.data.size > 0) {
         recChunks.push(e.data);
@@ -1259,6 +1262,30 @@ document.getElementById('pipCloseBtn').addEventListener('click', toggleFaceTimeP
 document.getElementById('pipShapeBtn').addEventListener('click', () => {
   document.getElementById('pipShell').classList.toggle('round');
 });
+(function enablePipDrag() {
+  const shell = document.getElementById('pipShell');
+  let dragging = false, ox = 0, oy = 0;
+  shell.style.cursor = 'grab';
+  shell.addEventListener('pointerdown', e => {
+    if (e.target.tagName === 'BUTTON') return;
+    dragging = true;
+    const r = shell.getBoundingClientRect();
+    ox = Math.round(e.clientX - r.left);
+    oy = Math.round(e.clientY - r.top);
+    shell.setPointerCapture(e.pointerId);
+    shell.style.cursor = 'grabbing';
+  });
+  shell.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const x = Math.max(8, Math.min(window.innerWidth - shell.offsetWidth - 8, Math.round(e.clientX - ox)));
+    const y = Math.max(8, Math.min(window.innerHeight - shell.offsetHeight - 8, Math.round(e.clientY - oy)));
+    shell.style.left = x + 'px';
+    shell.style.top = y + 'px';
+    shell.style.right = 'auto';
+    shell.style.bottom = 'auto';
+  });
+  shell.addEventListener('pointerup', () => { dragging = false; shell.style.cursor = 'grab'; });
+})();
 document.getElementById('recToggleBtn').addEventListener('click', toggleScreenRecord);
 
 /* Interactive 8x8 Essence Ternary Matrix */
