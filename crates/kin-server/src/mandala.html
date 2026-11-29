@@ -1259,11 +1259,11 @@ vec3 oklch(float L, float C, float h){ return max(oklab2lin(vec3(L, C*cos(h), C*
 vec3 PAL(float t, int id){
   t=fract(t);
   float Lw = 0.5 + 0.34*cos(t*TAU - 1.0);   // lightness wave (~0.16..0.84) → dark voids + bright peaks
-  float noPurpleHue = mix(0.35, 4.35, 0.5 - 0.5*cos(t*TAU)); // ember→gold→emerald→cyan→cobalt (strict --id1-veto-purple)
+  float noPurpleHue = mix(0.85, 4.15, 0.5 - 0.5*cos(t*TAU)); // amber→gold→emerald→cyan→azure (strict --id1-veto-purple)
   if(id==0) return oklch(Lw, 0.17, noPurpleHue);                                // SPECTRAL (purple-vetoed full arc)
-  if(id==1) return oklch(mix(0.30,0.86,t), 0.18, mix(0.45,3.85,t));            // CHAKRA ember→emerald→cyan
-  if(id==2) return oklch(mix(0.14,0.96,t), mix(0.08,0.21,t), mix(0.10,1.60,t));// EMBER (deep coal→white-hot)
-  if(id==3) return oklch(mix(0.16,0.88,t), 0.15, mix(3.20,4.35,t));            // OCEAN (abyss→teal)
+  if(id==1) return oklch(mix(0.30,0.86,t), 0.18, mix(0.85,3.95,t));            // CHAKRA amber→emerald→cyan
+  if(id==2) return oklch(mix(0.14,0.96,t), mix(0.08,0.21,t), mix(0.75,1.60,t));// EMBER (deep coal→white-hot)
+  if(id==3) return oklch(mix(0.16,0.88,t), 0.15, mix(3.20,4.15,t));            // OCEAN (abyss→teal→azure)
   if(id==4) return oklch(mix(0.22,0.90,t), 0.16, mix(3.55,1.45,0.5+0.5*cos(t*TAU))); // SOLAR-GOLD (cyan↔amber)
   if(id==5) return oklch(Lw*1.08, 0.23, noPurpleHue);                           // DMT (high chroma, purple-vetoed)
   if(id==6) return oklch(mix(0.03,0.92,pow(t,1.6)), 0.06+0.10*t, mix(0.7,1.1,t)); // NOIR (black→amber accent)
@@ -2480,6 +2480,9 @@ void main(){
     float rad=length((uv-0.5)*vec2(uRes.x/uRes.y,1.0)); col*=mix(1.0,smoothstep(1.25,0.12,rad),uVoid); }
   float gr=hash21(gl_FragCoord.xy+floor(uTime*40.0)); col+=(gr-0.5)*uGrain;
   float vig=smoothstep(1.35,0.25,length((uv-0.5)*vec2(uRes.x/uRes.y,1.0))); col*=mix(1.0,vig,uVignette);
+  col=max(col,0.0);
+  float pv=max(0.0, min(col.r, col.b) - col.g);           // --id1-veto-purple: zero purple/violet/magenta
+  col=vec3(col.r - pv*0.55, col.g + pv*1.05, col.b);
   col=aces(max(col,0.0));
   col=mix(col, col*col*(3.0-2.0*col), uTone);            // tone/depth — deepen the darks on demand
   col=pow(col,vec3(0.4545));                              // gamma
