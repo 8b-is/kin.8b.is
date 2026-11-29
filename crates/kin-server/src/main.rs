@@ -592,18 +592,18 @@ fn handle_client(mut stream: TcpStream) {
     let body_str = String::from_utf8_lossy(&body_buf);
 
     match (method, path) {
-        ("GET", "/") | ("GET", "/index.html") => {
-            write_response(&mut stream, "200 OK", "text/html; charset=utf-8", INDEX_HTML.as_bytes());
+        ("GET", "/") | ("GET", "/index.html") | ("HEAD", "/") => {
+            write_response(&mut stream, "200 OK", "text/html; charset=utf-8", if method == "HEAD" { &[] } else { INDEX_HTML.as_bytes() });
         }
         ("GET", "/mandala") | ("GET", "/mandala/") | ("GET", "/mandala.html") => {
             write_response(&mut stream, "200 OK", "text/html; charset=utf-8", MANDALA_HTML.as_bytes());
         }
-        ("GET", "/healthz") => {
+        ("GET", "/healthz") | ("HEAD", "/healthz") => {
             let j = format!(
                 "{{\"ok\":true,\"service\":\"kin.8b.is\",\"version\":\"{}\",\"cloud_egress_bytes\":0}}",
                 env!("CARGO_PKG_VERSION")
             );
-            write_response(&mut stream, "200 OK", "application/json", j.as_bytes());
+            write_response(&mut stream, "200 OK", "application/json", if method == "HEAD" { &[] } else { j.as_bytes() });
         }
         ("GET", "/api/telemetry") => {
             let j = build_telemetry_json();

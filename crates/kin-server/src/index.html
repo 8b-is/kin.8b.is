@@ -1207,8 +1207,18 @@ async function toggleScreenRecord() {
     } catch (_) {}
     const combined = new MediaStream(tracks);
     recChunks = [];
+    const recStart = Date.now();
     screenRecorder = new MediaRecorder(combined, { mimeType: 'video/webm' });
-    screenRecorder.ondataavailable = e => { if (e.data.size > 0) recChunks.push(e.data); };
+    screenRecorder.ondataavailable = e => {
+      if (e.data.size > 0) {
+        recChunks.push(e.data);
+        const sec = Math.round((Date.now() - recStart) / 1000);
+        status.textContent = `Recording ${sec}s (${recChunks.length} chunks)`;
+      }
+    };
+    disp.getVideoTracks()[0].onended = () => {
+      if (screenRecorder && screenRecorder.state === 'recording') screenRecorder.stop();
+    };
     screenRecorder.onstop = () => {
       combined.getTracks().forEach(t => t.stop());
       const blob = new Blob(recChunks, { type: 'video/webm' });
@@ -1217,9 +1227,10 @@ async function toggleScreenRecord() {
       a.href = url;
       a.download = `kin-8b-is-wst-demo-${Date.now()}.webm`;
       a.click();
+      btn.textContent = 'Record screen + mic';
       status.textContent = `Saved local .webm (${Math.round(blob.size / 1024)} KB)`;
     };
-    screenRecorder.start();
+    screenRecorder.start(2000);
     btn.innerHTML = '<span class="rec-dot"></span>Stop recording';
     status.textContent = 'Recording locally...';
   } catch (e) {
