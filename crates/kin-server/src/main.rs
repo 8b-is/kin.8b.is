@@ -237,6 +237,23 @@ fn parse_lane(slug: &str) -> CompanionLane {
     }
 }
 
+fn build_support_json() -> String {
+    let gh = env::var("KIN_GITHUB_SPONSORS_URL")
+        .unwrap_or_else(|_| "https://github.com/sponsors/8b-is".to_string());
+    let wise = env::var("KIN_WISE_URL")
+        .unwrap_or_else(|_| "https://vaked.dev/#lovetta".to_string());
+    let stripe_donate = env::var("KIN_STRIPE_DONATE_URL").unwrap_or_default();
+    let vaked = env::var("KIN_LOVETTA_URL")
+        .unwrap_or_else(|_| "https://vaked.dev".to_string());
+    format!(
+        "{{\"lane\":\"lovetta\",\"github_sponsors_url\":\"{}\",\"wise_url\":\"{}\",\"stripe_donate_url\":\"{}\",\"vaked_url\":\"{}\"}}",
+        json_escape(&gh),
+        json_escape(&wise),
+        json_escape(&stripe_donate),
+        json_escape(&vaked)
+    )
+}
+
 fn build_lenses_json() -> String {
     let mut s = String::from("{\"stack_mode\":\"jnsp-orthogonal-1.58b\",\"lenses\":[");
     for (i, l) in LATENT_LORA_LENSES.iter().enumerate() {
@@ -507,6 +524,10 @@ fn handle_client(mut stream: TcpStream) {
         }
         ("GET", "/api/lenses") => {
             let j = build_lenses_json();
+            write_response(&mut stream, "200 OK", "application/json", j.as_bytes());
+        }
+        ("GET", "/api/support") => {
+            let j = build_support_json();
             write_response(&mut stream, "200 OK", "application/json", j.as_bytes());
         }
         ("POST", "/api/stripe/checkout") => {

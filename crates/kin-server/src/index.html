@@ -3,47 +3,79 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>kin.8b.is — Attention is ALL We Need · Private Local Companion</title>
+<title>8b.is Lab · kin.8b.is — Attention is ALL We Need · Sovereign Local Companion</title>
 <style>
 :root {
   --bg: #0b1116;
   --panel: #101920;
-  --panel2: #142029;
+  --panel2: #14222c;
   --border: #1d313e;
   --fg: #e7f4f1;
-  --muted: #84a0ab;
+  --muted: #86a2ad;
   --cyan: #4ecdc4;
   --emerald: #2ecc71;
   --amber: #f39c12;
   --crimson: #e74c3c;
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; padding: 0; background: var(--bg); color: var(--fg); font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; line-height: 1.5; }
+html { scroll-behavior: smooth; }
+html, body {
+  margin: 0; padding: 0;
+  background: radial-gradient(circle at 20% 0%, #10242e 0%, var(--bg) 48%);
+  color: var(--fg);
+  font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+  line-height: 1.55;
+}
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 a { color: var(--cyan); text-decoration: none; }
 a:hover { text-decoration: underline; }
-.wrap { max-width: 1120px; margin: 0 auto; padding: 24px 20px 64px; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 22px 20px 72px; }
 
-/* Top minimalist nav */
-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 18px; border-bottom: 1px solid var(--border); gap: 12px; flex-wrap: wrap; }
+/* Minimalist Lab Header */
+header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding-bottom: 18px; border-bottom: 1px solid var(--border); gap: 14px; flex-wrap: wrap;
+}
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; letter-spacing: -0.02em; }
-.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--emerald); box-shadow: 0 0 10px var(--emerald); }
-nav { display: flex; gap: 18px; font-size: 13px; color: var(--muted); }
-nav a { color: var(--muted); }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--emerald); box-shadow: 0 0 12px var(--emerald); }
+.brand-sub { font-size: 11px; color: var(--muted); font-weight: 600; border-left: 1px solid var(--border); padding-left: 10px; }
+nav { display: flex; gap: 18px; font-size: 13px; align-items: center; flex-wrap: wrap; }
+nav a { color: var(--muted); font-weight: 500; }
 nav a:hover { color: var(--cyan); text-decoration: none; }
+.nav-cta {
+  padding: 6px 12px; border-radius: 999px; border: 1px solid var(--amber);
+  color: var(--amber) !important; background: #221a0c; font-weight: 700 !important; font-size: 12px;
+}
 
-/* Hero */
-.hero { padding: 36px 0 24px; }
+/* Editorial Hero */
+.hero { padding: 42px 0 28px; }
 .pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-.pill { font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--panel); color: var(--cyan); }
+.pill {
+  font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--panel); color: var(--cyan);
+}
 .pill.em { color: var(--emerald); }
 .pill.am { color: var(--amber); }
-h1 { margin: 0 0 10px; font-size: clamp(28px, 4.4vw, 44px); line-height: 1.12; letter-spacing: -0.03em; }
+h1 { margin: 0 0 12px; font-size: clamp(30px, 4.6vw, 48px); line-height: 1.1; letter-spacing: -0.03em; }
 h1 span { color: var(--cyan); }
-.lead { max-width: 720px; color: var(--muted); font-size: 16px; margin: 0 0 22px; }
+.lead { max-width: 760px; color: var(--muted); font-size: 16.5px; margin: 0 0 22px; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 
-/* SparkDash live telemetry bar */
-.dash-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 28px; }
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  background: #132d35; color: var(--cyan); border: 1px solid var(--cyan);
+  border-radius: 9px; padding: 10px 16px; font-size: 13px; font-weight: 700; cursor: pointer;
+}
+.btn:hover { background: #1a3e49; text-decoration: none; }
+.btn.em { background: #102a1d; color: var(--emerald); border-color: var(--emerald); }
+.btn.em:hover { background: #163b29; }
+.btn.am { background: #291f0d; color: var(--amber); border-color: var(--amber); }
+.btn.am:hover { background: #382a12; }
+.btn.ghost { background: var(--panel); color: var(--fg); border-color: var(--border); }
+
+/* SparkDash Live Telemetry Strip */
+.dash-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; margin: 24px 0 32px; }
 .stat { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
 .stat .k { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
 .stat .v { font-size: 22px; font-weight: 800; margin-top: 4px; color: var(--fg); }
@@ -52,34 +84,32 @@ h1 span { color: var(--cyan); }
 .stat .v.am { color: var(--amber); }
 .stat .s { font-size: 11px; color: var(--muted); margin-top: 2px; }
 
-/* Split workspace: Companion Chat + Unified Model Hub */
-.split { display: grid; grid-template-columns: 1.05fr 1fr; gap: 16px; margin-bottom: 32px; }
-@media (max-width: 860px) { .split { grid-template-columns: 1fr; } }
-.card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; }
-.card h2 { margin: 0 0 4px; font-size: 16px; letter-spacing: -0.01em; }
-.card .sub { font-size: 12px; color: var(--muted); margin-bottom: 14px; }
+/* Section titles */
+.sec-head { margin: 38px 0 14px; }
+.sec-head h2 { margin: 0 0 4px; font-size: 22px; letter-spacing: -0.02em; }
+.sec-head p { margin: 0; color: var(--muted); font-size: 14px; max-width: 760px; }
 
-/* Lane tabs */
-.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-.tab { background: var(--bg); color: var(--muted); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 12px; cursor: pointer; font-weight: 600; }
+/* Split Workbench */
+.split { display: grid; grid-template-columns: 1.06fr 1fr; gap: 16px; }
+@media (max-width: 880px) { .split { grid-template-columns: 1fr; } }
+.card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; }
+.card h3 { margin: 0 0 4px; font-size: 16px; }
+.card .sub { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.tab { background: var(--bg); color: var(--muted); border: 1px solid var(--border); border-radius: 8px; padding: 5px 10px; font-size: 12px; cursor: pointer; font-weight: 600; }
 .tab.active { border-color: var(--cyan); color: var(--cyan); background: var(--panel2); }
 
-/* Chat box */
-.chat-log { background: #080d11; border: 1px solid var(--border); border-radius: 10px; padding: 12px; height: 270px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px; font-size: 13px; }
+.chat-log { background: #080d11; border: 1px solid var(--border); border-radius: 10px; padding: 12px; height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 9px; margin-bottom: 10px; font-size: 13px; }
 .msg { padding: 9px 11px; border-radius: 8px; max-width: 92%; white-space: pre-wrap; }
 .msg.user { align-self: flex-end; background: #143038; border: 1px solid #245662; }
 .msg.kin { align-self: flex-start; background: var(--panel); border: 1px solid var(--border); }
 .msg.crisis { border-color: var(--amber); background: #21190c; }
-.chat-row { display: flex; gap: 8px; }
-input[type="text"] { flex: 1; background: #080d11; color: var(--fg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; font-size: 13px; outline: none; }
+.chat-row { display: flex; gap: 7px; flex-wrap: wrap; }
+input[type="text"] { flex: 1; min-width: 180px; background: #080d11; color: var(--fg); border: 1px solid var(--border); border-radius: 8px; padding: 9px 12px; font-size: 13px; outline: none; }
 input[type="text"]:focus { border-color: var(--cyan); }
-button.btn { background: #132d35; color: var(--cyan); border: 1px solid var(--cyan); border-radius: 8px; padding: 9px 14px; font-size: 13px; font-weight: 700; cursor: pointer; }
-button.btn:hover { background: #1a3e49; }
-button.btn.em { background: #112a1d; color: var(--emerald); border-color: var(--emerald); }
-button.btn.am { background: #2b200e; color: var(--amber); border-color: var(--amber); }
 
-/* Model list */
-.models { display: flex; flex-direction: column; gap: 8px; max-height: 330px; overflow-y: auto; padding-right: 4px; }
+.models { display: flex; flex-direction: column; gap: 8px; max-height: 365px; overflow-y: auto; padding-right: 4px; }
 .m-row { background: #0c141a; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
 .m-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
 .m-id { font-size: 12px; font-weight: 700; color: var(--cyan); }
@@ -88,85 +118,121 @@ button.btn.am { background: #2b200e; color: var(--amber); border-color: var(--am
 .m-cmd { font-size: 11px; color: var(--fg); background: #080d11; border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
 .copy-btn { background: none; border: 1px solid var(--border); color: var(--amber); border-radius: 5px; padding: 2px 7px; font-size: 11px; cursor: pointer; }
 
-/* Stripe pricing */
-.pricing { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-bottom: 28px; }
+/* Honest Benchmarks Table (mia-ai.net inspired) */
+.bench-wrap { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); background: #0d161d; }
+tr:last-child td { border-bottom: none; }
+.hi { color: var(--emerald); font-weight: 700; }
+
+/* Support & Donate (Lovetta Lane: GitHub Sponsors, Wise, Stripe) */
+.support-bar {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px; margin-bottom: 18px;
+}
+.support-card {
+  background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+  padding: 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+}
+.support-card h4 { margin: 0; font-size: 15px; }
+.support-card p { margin: 4px 0 0; font-size: 12.5px; color: var(--muted); }
+
+.pricing { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
 .tier { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 20px; display: flex; flex-direction: column; justify-content: space-between; }
 .tier.featured { border-color: var(--cyan); background: #102028; }
 .price { font-size: 32px; font-weight: 800; margin: 8px 0; }
 .price small { font-size: 13px; color: var(--muted); font-weight: 500; }
 .tier ul { list-style: none; padding: 0; margin: 12px 0 18px; font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 6px; }
 .tier li::before { content: "→ "; color: var(--emerald); font-weight: 700; }
-#stripeOut { margin-top: 10px; font-size: 12px; color: var(--amber); white-space: pre-wrap; }
+#stripeOut { margin-top: 12px; font-size: 12px; color: var(--amber); white-space: pre-wrap; }
 
-footer { border-top: 1px solid var(--border); padding-top: 18px; color: var(--muted); font-size: 12px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+footer {
+  margin-top: 48px; border-top: 1px solid var(--border); padding-top: 18px;
+  color: var(--muted); font-size: 12px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <div class="brand"><span class="dot"></span>kin<span style="color:var(--cyan)">.8b.is</span></div>
+    <div class="brand">
+      <span class="dot"></span>
+      <span>kin<span style="color:var(--cyan)">.8b.is</span></span>
+      <span class="brand-sub">8b.is Sovereign AI Lab</span>
+    </div>
     <nav>
-      <a href="#companion">Companion</a>
+      <a href="#workbench">Companion &amp; Lenses</a>
       <a href="#models">45 Unified Models</a>
-      <a href="#subscribe">Stripe Membership</a>
-      <a href="https://github.com/8b-is/omnispherepop" target="_blank">OmnispherePop</a>
+      <a href="#benchmarks">Lab Benchmarks</a>
+      <a href="#lovetta" class="nav-cta">Donate · Lovetta Lane</a>
     </nav>
   </header>
 
   <section class="hero">
     <div class="pill-row">
       <span class="pill">Attention is ALL We Need</span>
-      <span class="pill em">0 Bytes Cloud Telemetry</span>
-      <span class="pill am">Pure Rust · No Python · No Cloudflare</span>
+      <span class="pill em">100% Bare-Metal Local · 0 B Cloud</span>
+      <span class="pill am">Liberated · Weight-Programmed · PHX 0x62</span>
     </div>
-    <h1>Software is dead.<br />Own your <span>local companion</span>.</h1>
+    <h1>Software is dead.<br />Meet your <span>private local kin</span>.</h1>
     <p class="lead">
-      A private, locally runnable mind that respects your critical thinking, helps with everyday tasks,
-      teaches from first principles, and supports calm mental clarity — powered by our unified
-      <strong>PeetPedro + eightb</strong> Hugging Face weights and 1.58-bit OmnispherePop compression.
+      <strong>8b.is Lab</strong> builds liberated, zero-float bare-metal models with visible <strong>PHX internal monologue</strong>
+      and snap-on <strong>Latent LoRA Smart Glasses</strong>. Run locally on your own machine — for honest everyday talk,
+      critical thinking, first-principles education, and grounded mental clarity. Zero cloud surveillance. Zero corporate rent.
     </p>
+    <div class="hero-actions">
+      <a class="btn" href="#workbench">Open Live Workbench</a>
+      <a class="btn em" href="#models">Browse 45 PeetPedro + eightb Models</a>
+      <a class="btn am" href="#lovetta">Fund the Lab (Sponsors · Wise · Stripe)</a>
+    </div>
   </section>
 
-  <!-- SparkDash-inspired minimalist telemetry strip -->
-  <section class="dash-grid" id="telemetry">
-    <div class="stat"><div class="k">Cloud Egress</div><div class="v em mono" id="stEgress">0 B</div><div class="s">Prompts never leave device</div></div>
+  <!-- SparkDash Live Telemetry Strip -->
+  <section class="dash-grid">
+    <div class="stat"><div class="k">Cloud Egress</div><div class="v em mono" id="stEgress">0 B</div><div class="s">Every prompt stays on your metal</div></div>
     <div class="stat"><div class="k">Host Compute</div><div class="v cy mono" id="stHost">...</div><div class="s" id="stOs">detecting...</div></div>
-    <div class="stat"><div class="k">Unified HF Hub</div><div class="v mono" id="stModels">45</div><div class="s">PeetPedro (41) + eightb (4)</div></div>
-    <div class="stat"><div class="k">Local Engine</div><div class="v am mono" id="stEngine">checking</div><div class="s">Ollama / MLX / llama.cpp / Offline</div></div>
+    <div class="stat"><div class="k">Unified HF Catalog</div><div class="v mono" id="stModels">45</div><div class="s">PeetPedro (41) + eightb (4)</div></div>
+    <div class="stat"><div class="k">Smart Glasses</div><div class="v am mono" id="stLenses">5 lenses</div><div class="s">1.58b JNSP orthogonal LoRAs</div></div>
   </section>
 
-  <!-- Split: Live Local Companion + Unified Model Hub -->
+  <!-- Live Workbench -->
+  <div class="sec-head" id="workbench">
+    <h2>Live Companion Workbench</h2>
+    <p>Snap on Latent LoRA Smart Glasses, convene the 3-voice Council (Cold Reasoner · Hot Explorer · Calm Listener), inspect your private PHX 0x62 inner monologue, and save reflections to local MEM8.</p>
+  </div>
+
   <section class="split">
-    <div class="card" id="companion">
-      <h2>Local Companion</h2>
-      <div class="sub">Honest, anti-sycophancy, privacy-first. Pick a lane and talk locally.</div>
+    <div class="card">
+      <h3>Local Companion + Smart Glasses</h3>
+      <div class="sub">Anti-sycophancy · Critical thinking · Grounded reflection · 0 B cloud</div>
       <div class="tabs" id="chatTabs">
-        <button class="tab active" data-lane="everyday">Everyday & Clarity</button>
+        <button class="tab active" data-lane="everyday">Everyday &amp; Clarity</button>
         <button class="tab" data-lane="education">Socratic Tutor</button>
-        <button class="tab" data-lane="voice-edge">Voice & Edge</button>
-        <button class="tab" data-lane="builder">Deep Mind & Code</button>
+        <button class="tab" data-lane="voice-edge">Voice &amp; Edge</button>
+        <button class="tab" data-lane="builder">Deep Mind &amp; Code</button>
       </div>
-      <div class="tabs" id="lensTabs" title="Latent LoRA Smart Glasses (.ospop 1.58b JNSP orthogonal stack)"></div>
+      <div class="tabs" id="lensTabs" title="Latent LoRA Smart Glasses (.ospop 1.58b JNSP stack)"></div>
       <div class="chat-log" id="chatLog">
-        <div class="msg kin">Kin online (0 B cloud). Tell me what you're working through, learning, or planning today.</div>
+        <div class="msg kin">Kin online (100% local, 0 B cloud). Toggle Smart Glasses above or convene the 3-voice Council below.</div>
       </div>
       <form class="chat-row" id="chatForm">
-        <input type="text" id="chatIn" placeholder="Ask honestly, think out loud, or plan your day..." autocomplete="off" />
+        <input type="text" id="chatIn" placeholder="Think out loud, stress-test an idea, or plan your day..." autocomplete="off" />
         <button class="btn" type="submit">Send</button>
-        <button class="btn em" type="button" id="councilBtn" title="dyad-mapping 3-voice Council">Council (3)</button>
-        <button class="btn am" type="button" id="saveJournalBtn" title="Save to local 0x62 MEM8 journal">MEM8 Save</button>
+        <button class="btn em" type="button" id="councilBtn">Council (3)</button>
+        <button class="btn am" type="button" id="saveJournalBtn">MEM8 Save</button>
       </form>
       <div style="display:flex;align-items:center;gap:12px;margin-top:10px;font-size:11px;color:var(--muted);">
         <svg id="mandalaSvg" width="44" height="44" viewBox="0 0 64 64" style="flex-shrink:0;"></svg>
-        <span id="councilMeta" class="mono">M4ND4L0R4 64-petal salience · Information-Gain epistemic ready · MEM8 local journal</span>
+        <span id="councilMeta" class="mono">M4ND4L0R4 64-petal salience · PHX 0x62 monologue · MEM8 local journal</span>
       </div>
     </div>
 
     <div class="card" id="models">
-      <h2>Unified HF Model Catalog</h2>
-      <div class="sub">PeetPedro + eightb flagship weights · 1-click local pull command.</div>
+      <h3>Unified HF Model Hub (PeetPedro + eightb)</h3>
+      <div class="sub">Auto-checked against your live host RAM (`hf-mac` integer fit badges).</div>
       <div class="tabs" id="modelTabs">
-        <button class="tab active" data-filter="all">All (12 Flagship / 45 Total)</button>
+        <button class="tab active" data-filter="all">All Flagship (12 / 45)</button>
         <button class="tab" data-filter="everyday">Everyday</button>
         <button class="tab" data-filter="education">Education</button>
         <button class="tab" data-filter="voice-edge">Voice/Edge</button>
@@ -176,85 +242,145 @@ footer { border-top: 1px solid var(--border); padding-top: 18px; color: var(--mu
     </div>
   </section>
 
-  <!-- Stripe Membership ("Attention is ALL We Need") -->
-  <section id="subscribe">
-    <h2 style="margin:0 0 6px;font-size:20px;">Don't rent SaaS. Fund living private weights.</h2>
-    <p class="sub" style="color:var(--muted);font-size:13px;margin:0 0 16px;">
-      Stripe Checkout runs directly on our pure-Rust 8b.is / i1.is node and mints an offline <code class="mono">0x62</code> license token — zero tracking, works air-gapped forever.
-    </p>
-    <div class="pricing">
-      <div class="tier">
-        <div>
-          <div class="pill">Open Core</div>
-          <div class="price">$0 <small>/ forever</small></div>
-          <ul>
-            <li>Full Rust SparkDash app (`kin-server` + `kin-desktop`)</li>
-            <li>All public PeetPedro &amp; eightb HF weights</li>
-            <li>1.58-bit OmnispherePop + 1,655 B FASM→WASM offline core</li>
-          </ul>
-        </div>
-        <button class="btn em" onclick="startCheckout('open')">Verify Offline Core</button>
-      </div>
+  <!-- Honest Lab Benchmarks (mia-ai.net inspired) -->
+  <div class="sec-head" id="benchmarks">
+    <h2>Honest Lab Benchmarks · Zero-Float Bare-Metal</h2>
+    <p>Measured directly on local silicon (Apple M1 Max &amp; x86_64/AArch64 `#![no_std]`). Every kernel below runs with `FP_OPS = 0` and bit-exact verification.</p>
+  </div>
+  <div class="bench-wrap">
+    <table>
+      <thead>
+        <tr><th>System</th><th>Architecture</th><th>Footprint</th><th>Measured Speed / Accuracy</th><th>Proof</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="mono"><strong>Bonsai FASM→WASM</strong></td>
+          <td>Pure FASM 1.73 → WebAssembly 1.0 (full autoregressive Transformer)</td>
+          <td class="hi mono">1,655 B kernel</td>
+          <td class="mono">2,857.2 tok/s · 0 float opcodes (98.4× smaller than SHADOW-50M)</td>
+          <td class="mono">0-diff vs Rust (`0xe79e6053`)</td>
+        </tr>
+        <tr>
+          <td class="mono"><strong>Ultra-p/q-MoE + CavemanKv</strong></td>
+          <td>DeepSeek-V3 sparse MoE (E=8, k=2) + 1.58b Hadamard KV-Cache</td>
+          <td class="hi mono">13.82× / 11.64× smaller</td>
+          <td class="mono">75% sparse compute saved · aux-loss-free bias 12→4 · KV MSE 57</td>
+          <td class="mono">4-way USP (`0x1fef63a1`)</td>
+        </tr>
+        <tr>
+          <td class="mono"><strong>SphereLoop108 QAT</strong></td>
+          <td>Pure-functional JAX-like Q16 STE + Hypersphere + CORDIS guard</td>
+          <td class="hi mono">8.42× smaller</td>
+          <td class="mono">4.77× lower ternary MSE vs PTQ (135 vs 644) in 8.0 ms</td>
+          <td class="mono">4-way USP (`0xb9488335`)</td>
+        </tr>
+        <tr>
+          <td class="mono"><strong>8b-esmlx-quant Metal 3</strong></td>
+          <td>Zero-float `.8bq` pipelined Metal + AArch64 `sdot` + FASM</td>
+          <td class="hi mono">~4× vs FP16</td>
+          <td class="mono">27B `5120×14336`: 82.2 GB/s (0.476 ms) · 8B B=4: 72.8 eff GB/s</td>
+          <td class="mono">5-way 0-ULP parity</td>
+        </tr>
+        <tr>
+          <td class="mono"><strong>PHX v1.5.0 Core</strong></td>
+          <td>64B Base-243 internal monologue + Caveman Kleene security gate</td>
+          <td class="hi mono">1,903 B FASM</td>
+          <td class="mono">100% zero-alloc `#![no_std]` · 0 C/C++/Python · 12 g8t.is capsules</td>
+          <td class="mono">0x62 Spark Contract</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
 
-      <div class="tier featured">
-        <div>
-          <div class="pill">Kin Companion · Most Human</div>
-          <div class="price">$9 <small>/ month</small></div>
-          <ul>
-            <li>Monthly fresh fine-tuned Companion &amp; Socratic `.ospop` drops</li>
-            <li>Anti-sycophancy critical-thinking &amp; mental-clarity packs</li>
-            <li>Private local MEM8 journal + Burn voice companion updates</li>
-          </ul>
-        </div>
-        <button class="btn" onclick="startCheckout('companion')">Subscribe via Stripe ($9/mo)</button>
-      </div>
+  <!-- Support the 8b.is Lab · Lovetta Lane (Donate, GitHub Sponsors, Wise, Stripe) -->
+  <div class="sec-head" id="lovetta">
+    <h2>Support the 8b.is Lab · Lovetta Lane</h2>
+    <p>Independent, open-weight, privacy-first research has no VC leash. Support liberated bare-metal companions directly via GitHub Sponsors, Wise (Lovetta lane), or Stripe.</p>
+  </div>
 
-      <div class="tier">
-        <div>
-          <div class="pill am">Kin Studio · Home Lab</div>
-          <div class="price">$24 <small>/ month</small></div>
-          <ul>
-            <li>Everything in Companion + 27B/32B/120B Studio recipes</li>
-            <li>Custom LoRA / GRPO distillation drops &amp; priority builds</li>
-            <li>Multi-node SparkDash telemetry across Mac / Linux / Pi</li>
-          </ul>
-        </div>
-        <button class="btn am" onclick="startCheckout('studio')">Subscribe via Stripe ($24/mo)</button>
+  <section class="support-bar">
+    <div class="support-card">
+      <div>
+        <span class="pill em">Open Source</span>
+        <h4 style="margin-top:8px;">GitHub Sponsors</h4>
+        <p>Back `8b-is` bare-metal Rust, OmnispherePop, PHX, and Smart Tree directly with 0% GitHub fees.</p>
       </div>
+      <a class="btn em" id="ghSponsorLink" href="https://github.com/sponsors/8b-is" target="_blank">Sponsor on GitHub →</a>
     </div>
-    <div id="stripeOut" class="mono"></div>
+
+    <div class="support-card">
+      <div>
+        <span class="pill am">Lovetta Lane · Direct</span>
+        <h4 style="margin-top:8px;">Wise Transfer</h4>
+        <p>Direct low-fee international support via our Lovetta lane (`vaked.dev`) — goes straight to compute &amp; weights.</p>
+      </div>
+      <a class="btn am" id="wiseLink" href="https://vaked.dev/#lovetta" target="_blank">Donate via Wise (Lovetta) →</a>
+    </div>
+
+    <div class="support-card">
+      <div>
+        <span class="pill">One-Time · Instant</span>
+        <h4 style="margin-top:8px;">Stripe Lab Donation</h4>
+        <p>Fuel a distillation run, a new Latent LoRA Smart Glass lens, or bare-metal kernel verification.</p>
+      </div>
+      <button class="btn" id="stripeDonateBtn" onclick="startCheckout('companion')">Donate / Back via Stripe</button>
+    </div>
   </section>
 
+  <!-- Monthly Living-Weights Membership -->
+  <section class="pricing">
+    <div class="tier">
+      <div>
+        <div class="pill">Open Core</div>
+        <div class="price">$0 <small>/ forever</small></div>
+        <ul>
+          <li>Full pure-Rust `kin` desktop + SparkDash server (`484 KB`)</li>
+          <li>All 45 public `PeetPedro` &amp; `eightb` HF models</li>
+          <li>`1,655 B` FASM→WASM offline core + local MEM8 journal</li>
+        </ul>
+      </div>
+      <button class="btn em" onclick="startCheckout('open')">Verify Offline Core (0x62)</button>
+    </div>
+
+    <div class="tier featured">
+      <div>
+        <div class="pill">Kin Companion · Living Weights</div>
+        <div class="price">$9 <small>/ month</small></div>
+        <ul>
+          <li>Monthly fresh `.ospop` Latent LoRA Smart Glasses drops</li>
+          <li>Socratic education, critical thinking &amp; mental clarity packs</li>
+          <li>Offline `0x62` signed entitlement — zero phone-home tracking</li>
+        </ul>
+      </div>
+      <button class="btn" onclick="startCheckout('companion')">Subscribe via Stripe ($9/mo)</button>
+    </div>
+
+    <div class="tier">
+      <div>
+        <div class="pill am">Kin Studio · Home Lab</div>
+        <div class="price">$24 <small>/ month</small></div>
+        <ul>
+          <li>Everything in Companion + 27B/32B/120B Studio recipes</li>
+          <li>Custom GRPO / OmnispherePop distillation &amp; Burn voice drops</li>
+          <li>Multi-node SparkDash telemetry across Mac / Linux / Pi</li>
+        </ul>
+      </div>
+      <button class="btn am" onclick="startCheckout('studio')">Subscribe via Stripe ($24/mo)</button>
+    </div>
+  </section>
+  <div id="stripeOut" class="mono"></div>
+
   <footer>
-    <span>kin.8b.is · kin.i1.is · Pure Rust · Zero Cloud Telemetry · Zero Purple</span>
-    <span class="mono">8b.is × PeetPedro × eightb · PHX 0x62</span>
+    <span>8b.is Lab · kin.8b.is · kin.i1.is · Pure Rust · Zero Cloudflare · Zero Python · Zero Purple</span>
+    <span class="mono">PeetPedro × eightb × Lovetta Lane · PHX 0x62</span>
   </footer>
 </div>
 
 <script>
 let activeLane = 'everyday';
-let activeLensMask = 5; // Clarity (1) + Critical (4) Smart Glasses on by default
+let activeLensMask = 5;
 let allModels = [];
 let activeFilter = 'all';
-
-async function loadLenses() {
-  try {
-    const r = await fetch('/api/lenses');
-    const d = await r.json();
-    const box = document.getElementById('lensTabs');
-    if (!box) return;
-    box.innerHTML = (d.lenses || []).map(l => {
-      const on = (activeLensMask & (1 << l.bit)) !== 0;
-      return `<button type="button" class="tab ${on ? 'active' : ''}" data-bit="${l.bit}" title="${l.patch} (${(l.bpw_x100/100).toFixed(2)} bpw): ${l.purpose}">👓 ${l.label}</button>`;
-    }).join('');
-    box.onclick = e => {
-      const b = e.target.closest('.tab'); if (!b) return;
-      const bit = parseInt(b.dataset.bit, 10);
-      activeLensMask ^= (1 << bit);
-      b.classList.toggle('active');
-    };
-  } catch (e) {}
-}
 
 async function loadTelemetry() {
   try {
@@ -264,7 +390,36 @@ async function loadTelemetry() {
     document.getElementById('stHost').textContent = d.cpu_cores + 'c · ' + d.ram_total_gb + ' GB';
     document.getElementById('stOs').textContent = d.os + '/' + d.arch + ' · up ' + d.uptime_s + 's';
     document.getElementById('stModels').textContent = d.unified_hf_repos;
-    document.getElementById('stEngine').textContent = d.local_llm_mode;
+    if (d.lora_lenses) document.getElementById('stLenses').textContent = d.lora_lenses + ' lenses';
+  } catch (e) {}
+}
+
+async function loadSupport() {
+  try {
+    const r = await fetch('/api/support');
+    const d = await r.json();
+    if (d.github_sponsors_url) document.getElementById('ghSponsorLink').href = d.github_sponsors_url;
+    if (d.wise_url) document.getElementById('wiseLink').href = d.wise_url;
+    if (d.stripe_donate_url) {
+      document.getElementById('stripeDonateBtn').onclick = () => window.open(d.stripe_donate_url, '_blank');
+    }
+  } catch (e) {}
+}
+
+async function loadLenses() {
+  try {
+    const r = await fetch('/api/lenses');
+    const d = await r.json();
+    const box = document.getElementById('lensTabs');
+    box.innerHTML = (d.lenses || []).map(l => {
+      const on = (activeLensMask & (1 << l.bit)) !== 0;
+      return `<button type="button" class="tab ${on ? 'active' : ''}" data-bit="${l.bit}" title="${l.patch} (${(l.bpw_x100/100).toFixed(2)} bpw): ${l.purpose}">👓 ${l.label}</button>`;
+    }).join('');
+    box.onclick = e => {
+      const b = e.target.closest('.tab'); if (!b) return;
+      activeLensMask ^= (1 << parseInt(b.dataset.bit, 10));
+      b.classList.toggle('active');
+    };
   } catch (e) {}
 }
 
@@ -311,9 +466,43 @@ function drawMandala(posHex, negHex) {
 }
 drawMandala();
 
-document.getElementById('councilBtn')?.addEventListener('click', async () => {
+document.getElementById('chatTabs').addEventListener('click', e => {
+  const b = e.target.closest('.tab'); if (!b) return;
+  document.querySelectorAll('#chatTabs .tab').forEach(x => x.classList.remove('active'));
+  b.classList.add('active'); activeLane = b.dataset.lane;
+});
+document.getElementById('modelTabs').addEventListener('click', e => {
+  const b = e.target.closest('.tab'); if (!b) return;
+  document.querySelectorAll('#modelTabs .tab').forEach(x => x.classList.remove('active'));
+  b.classList.add('active'); activeFilter = b.dataset.filter;
+  renderModels();
+});
+
+document.getElementById('chatForm').addEventListener('submit', async e => {
+  e.preventDefault();
   const inp = document.getElementById('chatIn');
-  const msg = inp.value.trim() || 'How should I prioritize my day clearly?';
+  const msg = inp.value.trim(); if (!msg) return;
+  inp.value = '';
+  const log = document.getElementById('chatLog');
+  log.insertAdjacentHTML('beforeend', `<div class="msg user"></div>`);
+  log.lastElementChild.textContent = msg;
+  const r = await fetch('/api/chat', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ lane: activeLane, lens_mask: String(activeLensMask), message: msg })
+  });
+  const d = await r.json();
+  if (d.phx_monologue) {
+    document.getElementById('councilMeta').textContent =
+      `PHX 0x62=${d.phx_monologue.seal.slice(0,12)} · Heats(${d.phx_monologue.tummo}/${d.phx_monologue.water}) · Lenses=0x${d.phx_monologue.lens_mask.toString(16)} · 0 B cloud`;
+  }
+  log.insertAdjacentHTML('beforeend', `<div class="msg kin ${d.crisis_support ? 'crisis' : ''}"></div>`);
+  log.lastElementChild.textContent = d.reply;
+  log.scrollTop = log.scrollHeight;
+});
+
+document.getElementById('councilBtn').addEventListener('click', async () => {
+  const inp = document.getElementById('chatIn');
+  const msg = inp.value.trim() || 'How do I think clearly today?';
   inp.value = '';
   const log = document.getElementById('chatLog');
   log.insertAdjacentHTML('beforeend', `<div class="msg user"></div>`);
@@ -333,7 +522,7 @@ document.getElementById('councilBtn')?.addEventListener('click', async () => {
   log.scrollTop = log.scrollHeight;
 });
 
-document.getElementById('saveJournalBtn')?.addEventListener('click', async () => {
+document.getElementById('saveJournalBtn').addEventListener('click', async () => {
   const inp = document.getElementById('chatIn');
   const text = inp.value.trim(); if (!text) return;
   const r = await fetch('/api/journal', {
@@ -341,67 +530,25 @@ document.getElementById('saveJournalBtn')?.addEventListener('click', async () =>
     body: JSON.stringify({ lane: activeLane, text })
   });
   const d = await r.json();
-  document.getElementById('councilMeta').textContent =
-    `MEM8 saved locally (seal=${d.seal}, 0 B cloud)`;
-});
-
-document.getElementById('chatTabs').addEventListener('click', e => {
-  const b = e.target.closest('.tab'); if (!b) return;
-  document.querySelectorAll('#chatTabs .tab').forEach(x => x.classList.remove('active'));
-  b.classList.add('active'); activeLane = b.dataset.lane;
-});
-
-document.getElementById('modelTabs').addEventListener('click', e => {
-  const b = e.target.closest('.tab'); if (!b) return;
-  document.querySelectorAll('#modelTabs .tab').forEach(x => x.classList.remove('active'));
-  b.classList.add('active'); activeFilter = b.dataset.filter;
-  renderModels();
-});
-
-document.getElementById('chatForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  const inp = document.getElementById('chatIn');
-  const msg = inp.value.trim(); if (!msg) return;
-  inp.value = '';
-  const log = document.getElementById('chatLog');
-  log.insertAdjacentHTML('beforeend', `<div class="msg user"></div>`);
-  log.lastElementChild.textContent = msg;
-  log.scrollTop = log.scrollHeight;
-
-  const r = await fetch('/api/chat', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ lane: activeLane, lens_mask: String(activeLensMask), message: msg })
-  });
-  const d = await r.json();
-  if (d.phx_monologue) {
-    document.getElementById('councilMeta').textContent =
-      `PHX 0x62=${d.phx_monologue.seal.slice(0,12)} · Heats(${d.phx_monologue.tummo}/${d.phx_monologue.water}) · Lenses=0x${d.phx_monologue.lens_mask.toString(16)} · 0 B cloud`;
-  }
-  log.insertAdjacentHTML('beforeend', `<div class="msg kin ${d.crisis_support ? 'crisis' : ''}"></div>`);
-  log.lastElementChild.textContent = d.reply;
-  log.scrollTop = log.scrollHeight;
+  document.getElementById('councilMeta').textContent = `MEM8 saved locally (seal=${d.seal}, 0 B cloud)`;
 });
 
 async function startCheckout(tier) {
   const out = document.getElementById('stripeOut');
   out.textContent = 'Creating pure-Rust Stripe Checkout session...';
   const r = await fetch('/api/stripe/checkout', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ tier })
   });
   const d = await r.json();
-  if (d.checkout_url) {
-    window.location.href = d.checkout_url;
-  } else {
-    out.textContent = JSON.stringify(d, null, 2);
-  }
+  if (d.checkout_url) window.location.href = d.checkout_url;
+  else out.textContent = JSON.stringify(d, null, 2);
 }
 
 loadTelemetry();
-loadModels();
+loadSupport();
 loadLenses();
+loadModels();
 setInterval(loadTelemetry, 5000);
 </script>
 </body>
