@@ -1,0 +1,17 @@
+[package]
+name = "kin-desktop"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+rust-version.workspace = true
+description = "Native desktop launcher for kin.8b.is: boots local pure-Rust kin-server on 127.0.0.1:8818 and opens the zero-cloud SparkDash UI"
+
+[[bin]]
+name = "kin"
+path = "src/main.rs"
+
+[dependencies]
+kin-core.workspace = true

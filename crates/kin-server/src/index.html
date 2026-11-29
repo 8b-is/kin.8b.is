@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>kin.8b.is — Attention is ALL We Need · Private Local Companion</title>
+<style>
+:root {
+  --bg: #0b1116;
+  --panel: #101920;
+  --panel2: #142029;
+  --border: #1d313e;
+  --fg: #e7f4f1;
+  --muted: #84a0ab;
+  --cyan: #4ecdc4;
+  --emerald: #2ecc71;
+  --amber: #f39c12;
+  --crimson: #e74c3c;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--bg); color: var(--fg); font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; line-height: 1.5; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+a { color: var(--cyan); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 24px 20px 64px; }
+
+/* Top minimalist nav */
+header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 18px; border-bottom: 1px solid var(--border); gap: 12px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; letter-spacing: -0.02em; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--emerald); box-shadow: 0 0 10px var(--emerald); }
+nav { display: flex; gap: 18px; font-size: 13px; color: var(--muted); }
+nav a { color: var(--muted); }
+nav a:hover { color: var(--cyan); text-decoration: none; }
+
+/* Hero */
+.hero { padding: 36px 0 24px; }
+.pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.pill { font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--panel); color: var(--cyan); }
+.pill.em { color: var(--emerald); }
+.pill.am { color: var(--amber); }
+h1 { margin: 0 0 10px; font-size: clamp(28px, 4.4vw, 44px); line-height: 1.12; letter-spacing: -0.03em; }
+h1 span { color: var(--cyan); }
+.lead { max-width: 720px; color: var(--muted); font-size: 16px; margin: 0 0 22px; }
+
+/* SparkDash live telemetry bar */
+.dash-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 28px; }
+.stat { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+.stat .k { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.stat .v { font-size: 22px; font-weight: 800; margin-top: 4px; color: var(--fg); }
+.stat .v.em { color: var(--emerald); }
+.stat .v.cy { color: var(--cyan); }
+.stat .v.am { color: var(--amber); }
+.stat .s { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+/* Split workspace: Companion Chat + Unified Model Hub */
+.split { display: grid; grid-template-columns: 1.05fr 1fr; gap: 16px; margin-bottom: 32px; }
+@media (max-width: 860px) { .split { grid-template-columns: 1fr; } }
+.card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; }
+.card h2 { margin: 0 0 4px; font-size: 16px; letter-spacing: -0.01em; }
+.card .sub { font-size: 12px; color: var(--muted); margin-bottom: 14px; }
+
+/* Lane tabs */
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.tab { background: var(--bg); color: var(--muted); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 12px; cursor: pointer; font-weight: 600; }
+.tab.active { border-color: var(--cyan); color: var(--cyan); background: var(--panel2); }
+
+/* Chat box */
+.chat-log { background: #080d11; border: 1px solid var(--border); border-radius: 10px; padding: 12px; height: 270px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px; font-size: 13px; }
+.msg { padding: 9px 11px; border-radius: 8px; max-width: 92%; white-space: pre-wrap; }
+.msg.user { align-self: flex-end; background: #143038; border: 1px solid #245662; }
+.msg.kin { align-self: flex-start; background: var(--panel); border: 1px solid var(--border); }
+.msg.crisis { border-color: var(--amber); background: #21190c; }
+.chat-row { display: flex; gap: 8px; }
+input[type="text"] { flex: 1; background: #080d11; color: var(--fg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; font-size: 13px; outline: none; }
+input[type="text"]:focus { border-color: var(--cyan); }
+button.btn { background: #132d35; color: var(--cyan); border: 1px solid var(--cyan); border-radius: 8px; padding: 9px 14px; font-size: 13px; font-weight: 700; cursor: pointer; }
+button.btn:hover { background: #1a3e49; }
+button.btn.em { background: #112a1d; color: var(--emerald); border-color: var(--emerald); }
+button.btn.am { background: #2b200e; color: var(--amber); border-color: var(--amber); }
+
+/* Model list */
+.models { display: flex; flex-direction: column; gap: 8px; max-height: 330px; overflow-y: auto; padding-right: 4px; }
+.m-row { background: #0c141a; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+.m-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.m-id { font-size: 12px; font-weight: 700; color: var(--cyan); }
+.m-meta { font-size: 11px; color: var(--emerald); }
+.m-role { font-size: 12px; color: var(--muted); margin: 4px 0 6px; }
+.m-cmd { font-size: 11px; color: var(--fg); background: #080d11; border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.copy-btn { background: none; border: 1px solid var(--border); color: var(--amber); border-radius: 5px; padding: 2px 7px; font-size: 11px; cursor: pointer; }
+
+/* Stripe pricing */
+.pricing { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-bottom: 28px; }
+.tier { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 20px; display: flex; flex-direction: column; justify-content: space-between; }
+.tier.featured { border-color: var(--cyan); background: #102028; }
+.price { font-size: 32px; font-weight: 800; margin: 8px 0; }
+.price small { font-size: 13px; color: var(--muted); font-weight: 500; }
+.tier ul { list-style: none; padding: 0; margin: 12px 0 18px; font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 6px; }
+.tier li::before { content: "→ "; color: var(--emerald); font-weight: 700; }
+#stripeOut { margin-top: 10px; font-size: 12px; color: var(--amber); white-space: pre-wrap; }
+
+footer { border-top: 1px solid var(--border); padding-top: 18px; color: var(--muted); font-size: 12px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><span class="dot"></span>kin<span style="color:var(--cyan)">.8b.is</span></div>
+    <nav>
+      <a href="#companion">Companion</a>
+      <a href="#models">45 Unified Models</a>
+      <a href="#subscribe">Stripe Membership</a>
+      <a href="https://github.com/8b-is/omnispherepop" target="_blank">OmnispherePop</a>
+    </nav>
+  </header>
+
+  <section class="hero">
+    <div class="pill-row">
+      <span class="pill">Attention is ALL We Need</span>
+      <span class="pill em">0 Bytes Cloud Telemetry</span>
+      <span class="pill am">Pure Rust · No Python · No Cloudflare</span>
+    </div>
+    <h1>Software is dead.<br />Own your <span>local companion</span>.</h1>
+    <p class="lead">
+      A private, locally runnable mind that respects your critical thinking, helps with everyday tasks,
+      teaches from first principles, and supports calm mental clarity — powered by our unified
+      <strong>PeetPedro + eightb</strong> Hugging Face weights and 1.58-bit OmnispherePop compression.
+    </p>
+  </section>
+
+  <!-- SparkDash-inspired minimalist telemetry strip -->
+  <section class="dash-grid" id="telemetry">
+    <div class="stat"><div class="k">Cloud Egress</div><div class="v em mono" id="stEgress">0 B</div><div class="s">Prompts never leave device</div></div>
+    <div class="stat"><div class="k">Host Compute</div><div class="v cy mono" id="stHost">...</div><div class="s" id="stOs">detecting...</div></div>
+    <div class="stat"><div class="k">Unified HF Hub</div><div class="v mono" id="stModels">45</div><div class="s">PeetPedro (41) + eightb (4)</div></div>
+    <div class="stat"><div class="k">Local Engine</div><div class="v am mono" id="stEngine">checking</div><div class="s">Ollama / MLX / llama.cpp / Offline</div></div>
+  </section>
+
+  <!-- Split: Live Local Companion + Unified Model Hub -->
+  <section class="split">
+    <div class="card" id="companion">
+      <h2>Local Companion</h2>
+      <div class="sub">Honest, anti-sycophancy, privacy-first. Pick a lane and talk locally.</div>
+      <div class="tabs" id="chatTabs">
+        <button class="tab active" data-lane="everyday">Everyday & Clarity</button>
+        <button class="tab" data-lane="education">Socratic Tutor</button>
+        <button class="tab" data-lane="voice-edge">Voice & Edge</button>
+        <button class="tab" data-lane="builder">Deep Mind & Code</button>
+      </div>
+      <div class="chat-log" id="chatLog">
+        <div class="msg kin">Kin online (0 B cloud). Tell me what you're working through, learning, or planning today.</div>
+      </div>
+      <form class="chat-row" id="chatForm">
+        <input type="text" id="chatIn" placeholder="Ask honestly, think out loud, or plan your day..." autocomplete="off" />
+        <button class="btn" type="submit">Send</button>
+      </form>
+    </div>
+
+    <div class="card" id="models">
+      <h2>Unified HF Model Catalog</h2>
+      <div class="sub">PeetPedro + eightb flagship weights · 1-click local pull command.</div>
+      <div class="tabs" id="modelTabs">
+        <button class="tab active" data-filter="all">All (12 Flagship / 45 Total)</button>
+        <button class="tab" data-filter="everyday">Everyday</button>
+        <button class="tab" data-filter="education">Education</button>
+        <button class="tab" data-filter="voice-edge">Voice/Edge</button>
+        <button class="tab" data-filter="builder">Builder</button>
+      </div>
+      <div class="models" id="modelList">Loading unified catalog...</div>
+    </div>
+  </section>
+
+  <!-- Stripe Membership ("Attention is ALL We Need") -->
+  <section id="subscribe">
+    <h2 style="margin:0 0 6px;font-size:20px;">Don't rent SaaS. Fund living private weights.</h2>
+    <p class="sub" style="color:var(--muted);font-size:13px;margin:0 0 16px;">
+      Stripe Checkout runs directly on our pure-Rust 8b.is / i1.is node and mints an offline <code class="mono">0x62</code> license token — zero tracking, works air-gapped forever.
+    </p>
+    <div class="pricing">
+      <div class="tier">
+        <div>
+          <div class="pill">Open Core</div>
+          <div class="price">$0 <small>/ forever</small></div>
+          <ul>
+            <li>Full Rust SparkDash app (`kin-server` + `kin-desktop`)</li>
+            <li>All public PeetPedro &amp; eightb HF weights</li>
+            <li>1.58-bit OmnispherePop + 1,655 B FASM→WASM offline core</li>
+          </ul>
+        </div>
+        <button class="btn em" onclick="startCheckout('open')">Verify Offline Core</button>
+      </div>
+
+      <div class="tier featured">
+        <div>
+          <div class="pill">Kin Companion · Most Human</div>
+          <div class="price">$9 <small>/ month</small></div>
+          <ul>
+            <li>Monthly fresh fine-tuned Companion &amp; Socratic `.ospop` drops</li>
+            <li>Anti-sycophancy critical-thinking &amp; mental-clarity packs</li>
+            <li>Private local MEM8 journal + Burn voice companion updates</li>
+          </ul>
+        </div>
+        <button class="btn" onclick="startCheckout('companion')">Subscribe via Stripe ($9/mo)</button>
+      </div>
+
+      <div class="tier">
+        <div>
+          <div class="pill am">Kin Studio · Home Lab</div>
+          <div class="price">$24 <small>/ month</small></div>
+          <ul>
+            <li>Everything in Companion + 27B/32B/120B Studio recipes</li>
+            <li>Custom LoRA / GRPO distillation drops &amp; priority builds</li>
+            <li>Multi-node SparkDash telemetry across Mac / Linux / Pi</li>
+          </ul>
+        </div>
+        <button class="btn am" onclick="startCheckout('studio')">Subscribe via Stripe ($24/mo)</button>
+      </div>
+    </div>
+    <div id="stripeOut" class="mono"></div>
+  </section>
+
+  <footer>
+    <span>kin.8b.is · kin.i1.is · Pure Rust · Zero Cloud Telemetry · Zero Purple</span>
+    <span class="mono">8b.is × PeetPedro × eightb · PHX 0x62</span>
+  </footer>
+</div>
+
+<script>
+let activeLane = 'everyday';
+let allModels = [];
+let activeFilter = 'all';
+
+async function loadTelemetry() {
+  try {
+    const r = await fetch('/api/telemetry');
+    const d = await r.json();
+    document.getElementById('stEgress').textContent = d.cloud_egress_bytes + ' B';
+    document.getElementById('stHost').textContent = d.cpu_cores + 'c · ' + d.ram_total_gb + ' GB';
+    document.getElementById('stOs').textContent = d.os + '/' + d.arch + ' · up ' + d.uptime_s + 's';
+    document.getElementById('stModels').textContent = d.unified_hf_repos;
+    document.getElementById('stEngine').textContent = d.local_llm_mode;
+  } catch (e) {}
+}
+
+async function loadModels() {
+  const r = await fetch('/api/models');
+  const d = await r.json();
+  allModels = d.models || [];
+  renderModels();
+}
+
+function renderModels() {
+  const box = document.getElementById('modelList');
+  const list = activeFilter === 'all' ? allModels : allModels.filter(m => m.lane === activeFilter);
+  box.innerHTML = list.map(m => {
+    const cmd = `hf download ${m.id}`;
+    return `<div class="m-row">
+      <div class="m-top">
+        <a class="m-id mono" href="https://huggingface.co/${m.id}" target="_blank">${m.id}</a>
+        <span class="m-meta mono">${m.quant} · ~${(m.est_ram_mb/1000).toFixed(1)} GB · ${m.downloads} dl</span>
+      </div>
+      <div class="m-role">${m.role}</div>
+      <div class="m-cmd mono"><span>${cmd}</span><button class="copy-btn" onclick="navigator.clipboard?.writeText('${cmd}')">copy</button></div>
+    </div>`;
+  }).join('');
+}
+
+document.getElementById('chatTabs').addEventListener('click', e => {
+  const b = e.target.closest('.tab'); if (!b) return;
+  document.querySelectorAll('#chatTabs .tab').forEach(x => x.classList.remove('active'));
+  b.classList.add('active'); activeLane = b.dataset.lane;
+});
+
+document.getElementById('modelTabs').addEventListener('click', e => {
+  const b = e.target.closest('.tab'); if (!b) return;
+  document.querySelectorAll('#modelTabs .tab').forEach(x => x.classList.remove('active'));
+  b.classList.add('active'); activeFilter = b.dataset.filter;
+  renderModels();
+});
+
+document.getElementById('chatForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const inp = document.getElementById('chatIn');
+  const msg = inp.value.trim(); if (!msg) return;
+  inp.value = '';
+  const log = document.getElementById('chatLog');
+  log.insertAdjacentHTML('beforeend', `<div class="msg user"></div>`);
+  log.lastElementChild.textContent = msg;
+  log.scrollTop = log.scrollHeight;
+
+  const r = await fetch('/api/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ lane: activeLane, message: msg })
+  });
+  const d = await r.json();
+  log.insertAdjacentHTML('beforeend', `<div class="msg kin ${d.crisis_support ? 'crisis' : ''}"></div>`);
+  log.lastElementChild.textContent = d.reply;
+  log.scrollTop = log.scrollHeight;
+});
+
+async function startCheckout(tier) {
+  const out = document.getElementById('stripeOut');
+  out.textContent = 'Creating pure-Rust Stripe Checkout session...';
+  const r = await fetch('/api/stripe/checkout', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ tier })
+  });
+  const d = await r.json();
+  if (d.checkout_url) {
+    window.location.href = d.checkout_url;
+  } else {
+    out.textContent = JSON.stringify(d, null, 2);
+  }
+}
+
+loadTelemetry();
+loadModels();
+setInterval(loadTelemetry, 5000);
+</script>
+</body>
+</html>

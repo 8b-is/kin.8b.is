@@ -1,0 +1,17 @@
+[package]
+name = "kin-server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+rust-version.workspace = true
+description = "Zero-bloat pure-Rust web server + embedded SparkDash-inspired minimalist SPA + Stripe Checkout for kin.8b.is (no Cloudflare, no Python, no Node)"
+
+[[bin]]
+name = "kin-server"
+path = "src/main.rs"
+
+[dependencies]
+kin-core.workspace = true

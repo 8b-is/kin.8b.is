@@ -1,0 +1,13 @@
+# Direct 8b.is / i1.is DNS reverse proxy (ZERO Cloudflare, automatic Let's Encrypt TLS)
+# Point A/AAAA records for kin.8b.is and kin.i1.is directly to your sovereign host.
+
+kin.8b.is, kin.i1.is {
+    encode zstd gzip
+    header {
+        X-Kin-Privacy "0-bytes-cloud"
+        X-Frame-Options "DENY"
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "no-referrer"
+    }
+    reverse_proxy 127.0.0.1:8818
+}

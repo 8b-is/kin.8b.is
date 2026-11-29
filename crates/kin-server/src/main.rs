@@ -1,0 +1,407 @@
+#![forbid(unsafe_code)]
+//! `kin-server` — Pure-Rust, zero-dependency HTTP server for `kin.8b.is` / `kin.i1.is`.
+//! Zero Cloudflare, zero Python, zero Node, zero cloud telemetry.
+
+use std::env;
+use std::io::{BufRead, BufReader, Read, Write};
+use std::net::{TcpListener, TcpStream};
+use std::process::Command;
+use std::sync::OnceLock;
+use std::thread;
+use std::time::{Instant, SystemTime, UNIX_EPOCH};
+
+use kin_core::{
+    lane_system_prompt, needs_crisis_support, seal_offline_entitlement, CompanionLane, KinTier,
+    TOTAL_UNIFIED_HF_REPOS, UNIFIED_MODELS,
+};
+
+const INDEX_HTML: &str = include_str!("index.html");
+static START_TIME: OnceLock<Instant> = OnceLock::new();
+
+fn json_escape(s: &str) -> String {
+    let mut out = String::with_capacity(s.len() + 8);
+    for ch in s.chars() {
+        match ch {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c if (c as u32) < 0x20 => {}
+            c => out.push(c),
+        }
+    }
+    out
+}
+
+/// Minimalist JSON string-field extractor (`"key":"value"`) — zero external parser needed.
+fn extract_json_field(body: &str, key: &str) -> Option<String> {
+    let needle = format!("\"{key}\"");
+    let pos = body.find(&needle)?;
+    let rest = &body[pos + needle.len()..];
+    let colon = rest.find(':')?;
+    let after = rest[colon + 1..].trim_start();
+    if !after.starts_with('"') {
+        return None;
+    }
+    let mut out = String::new();
+    let mut chars = after[1..].chars();
+    while let Some(c) = chars.next() {
+        match c {
+            '\\' => {
+                if let Some(esc) = chars.next() {
+                    match esc {
+                        'n' => out.push('\n'),
+                        'r' => out.push('\r'),
+                        't' => out.push('\t'),
+                        '"' => out.push('"'),
+                        '\\' => out.push('\\'),
+                        other => out.push(other),
+                    }
+                }
+            }
+            '"' => return Some(out),
+            other => out.push(other),
+        }
+    }
+    None
+}
+
+fn host_ram_gb() -> u64 {
+    #[cfg(target_os = "macos")]
+    {
+        if let Ok(out) = Command::new("sysctl").args(["-n", "hw.memsize"]).output() {
+            if let Ok(s) = String::from_utf8(out.stdout) {
+                if let Ok(bytes) = s.trim().parse::<u64>() {
+                    return bytes / (1024 * 1024 * 1024);
+                }
+            }
+        }
+        0
+    }
+    #[cfg(target_os = "linux")]
+    {
+        if let Ok(text) = std::fs::read_to_string("/proc/meminfo") {
+            for line in text.lines() {
+                if let Some(rest) = line.strip_prefix("MemTotal:") {
+                    if let Some(kb) = rest.split_whitespace().next().and_then(|v| v.parse::<u64>().ok()) {
+                        return kb / (1024 * 1024);
+                    }
+                }
+            }
+        }
+        0
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "linux")))]
+    {
+        0
+    }
+}
+
+fn build_telemetry_json() -> String {
+    let cores = thread::available_parallelism().map(|n| n.get()).unwrap_or(1);
+    let ram_gb = host_ram_gb();
+    let up = START_TIME.get().map(|t| t.elapsed().as_secs()).unwrap_or(0);
+    let llm_url = env::var("KIN_LOCAL_LLM_URL").unwrap_or_default();
+    let mode = if llm_url.is_empty() {
+        "offline-sovereign"
+    } else {
+        "local-llm-linked"
+    };
+    format!(
+        "{{\"cloud_egress_bytes\":0,\"cpu_cores\":{cores},\"ram_total_gb\":{ram_gb},\"os\":\"{}\",\"arch\":\"{}\",\"uptime_s\":{up},\"unified_hf_repos\":{TOTAL_UNIFIED_HF_REPOS},\"local_llm_mode\":\"{mode}\"}}",
+        env::consts::OS,
+        env::consts::ARCH
+    )
+}
+
+fn build_models_json() -> String {
+    let mut s = format!(
+        "{{\"total_hf_repos\":{TOTAL_UNIFIED_HF_REPOS},\"namespaces\":[\"PeetPedro\",\"eightb\"],\"models\":["
+    );
+    for (i, m) in UNIFIED_MODELS.iter().enumerate() {
+        if i > 0 {
+            s.push(',');
+        }
+        s.push_str(&format!(
+            "{{\"id\":\"{}\",\"namespace\":\"{}\",\"lane\":\"{}\",\"lane_label\":\"{}\",\"params_m\":{},\"quant\":\"{}\",\"est_ram_mb\":{},\"downloads\":{},\"role\":\"{}\"}}",
+            json_escape(m.id),
+            json_escape(m.namespace),
+            m.lane.slug(),
+            json_escape(m.lane.label()),
+            m.params_m,
+            json_escape(m.quant_label),
+            m.est_ram_mb,
+            m.downloads_snapshot,
+            json_escape(m.role)
+        ));
+    }
+    s.push_str("]}");
+    s
+}
+
+fn parse_lane(slug: &str) -> CompanionLane {
+    match slug {
+        "education" => CompanionLane::SocraticEducation,
+        "voice-edge" => CompanionLane::VoiceAndEdge,
+        "builder" => CompanionLane::DeepMindBuilder,
+        _ => CompanionLane::EverydayClarity,
+    }
+}
+
+fn handle_chat(body: &str) -> String {
+    let lane_slug = extract_json_field(body, "lane").unwrap_or_else(|| "everyday".to_string());
+    let msg = extract_json_field(body, "message").unwrap_or_default();
+    let lane = parse_lane(&lane_slug);
+    let crisis = needs_crisis_support(&msg);
+
+    if crisis {
+        let reply = "I hear that you are carrying something really heavy right now, and you don't have to face it alone. Because Kin runs 100% locally and isn't a clinician, please reach out to a real human right now:\n- US & Canada: Call or text 988 (24/7 Suicide & Crisis Lifeline)\n- UK: Call 111 or Samaritans 116 123\n- EU: Call 112\n- International: https://findahelpline.com\nIf you want, we can also take one slow breath together while you reach out.";
+        return format!(
+            "{{\"lane\":\"{}\",\"crisis_support\":true,\"cloud_egress_bytes\":0,\"reply\":\"{}\"}}",
+            lane.slug(),
+            json_escape(reply)
+        );
+    }
+
+    // Optional local OpenAI-compatible inference endpoint (Ollama / MLX / llama.cpp on 127.0.0.1)
+    if let Ok(url) = env::var("KIN_LOCAL_LLM_URL") {
+        let clean_url = url.trim();
+        if clean_url.starts_with("http://127.0.0.1") || clean_url.starts_with("http://localhost") {
+            let model = env::var("KIN_LOCAL_MODEL")
+                .unwrap_or_else(|_| "PeetPedro/qwen4_exp-8b-obliterated-abliterated-kompress-ultra".to_string());
+            let payload = format!(
+                "{{\"model\":\"{}\",\"messages\":[{{\"role\":\"system\",\"content\":\"{}\"}},{{\"role\":\"user\",\"content\":\"{}\"}}]}}",
+                json_escape(&model),
+                json_escape(lane_system_prompt(lane)),
+                json_escape(&msg)
+            );
+            if let Ok(out) = Command::new("curl")
+                .args(["-fsS", "-m", "20", "-H", "Content-Type: application/json", "-d", &payload, clean_url])
+                .output()
+            {
+                if out.status.success() {
+                    if let Ok(resp) = String::from_utf8(out.stdout) {
+                        if let Some(content) = extract_json_field(&resp, "content") {
+                            return format!(
+                                "{{\"lane\":\"{}\",\"crisis_support\":false,\"cloud_egress_bytes\":0,\"reply\":\"{}\"}}",
+                                lane.slug(),
+                                json_escape(&content)
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Sovereign offline fallback (zero cloud calls)
+    let reply = match lane {
+        CompanionLane::EverydayClarity => format!(
+            "[Kin · Everyday & Clarity · Offline]\nYou said: \"{}\"\n\nLet's look at this clearly:\n1. What is the single concrete decision or feeling at the center right now?\n2. What assumption can we stress-test instead of accepting on autopilot?\n(Set KIN_LOCAL_LLM_URL=http://127.0.0.1:11434/v1/chat/completions to bind your local PeetPedro/eightb weights.)",
+            msg
+        ),
+        CompanionLane::SocraticEducation => format!(
+            "[Kin · Socratic Tutor · Offline]\nTopic: \"{}\"\nBefore I explain: how would you describe the core mechanism in one plain sentence, and where does your mental model feel fuzzy?",
+            msg
+        ),
+        CompanionLane::VoiceAndEdge => format!(
+            "[Kin · Voice & Edge · Offline]\nHeard: \"{}\". Ready for local Burn voice (`PeetPedro/aurora-8b-voice-burn-rl`) or 1.60 bpw edge weights.",
+            msg
+        ),
+        CompanionLane::DeepMindBuilder => format!(
+            "[Kin · Deep Mind & Code · Offline]\nTask: \"{}\"\nFirst principles check: what are the hard invariants (memory, latency, zero-float/no_std), and what is the smallest falsifiable test?",
+            msg
+        ),
+    };
+    format!(
+        "{{\"lane\":\"{}\",\"crisis_support\":false,\"cloud_egress_bytes\":0,\"reply\":\"{}\"}}",
+        lane.slug(),
+        json_escape(&reply)
+    )
+}
+
+fn now_epoch_s() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(1_795_966_800)
+}
+
+fn handle_stripe_checkout(body: &str) -> String {
+    let tier_str = extract_json_field(body, "tier").unwrap_or_else(|| "companion".to_string());
+    let tier = KinTier::from_slug(&tier_str).unwrap_or(KinTier::Companion);
+    let exp = now_epoch_s() + 30 * 86_400;
+    let signing_key = env::var("KIN_LICENSE_SECRET")
+        .unwrap_or_else(|_| "kin-8b-is-dev-offline-key".to_string());
+    let seal = seal_offline_entitlement(tier, exp, signing_key.as_bytes());
+
+    if tier == KinTier::OpenCore {
+        return format!(
+            "{{\"mode\":\"open-core\",\"tier\":\"open\",\"price_cents\":0,\"offline_entitlement\":\"kin_v1_open_{exp}_{seal:016x}\",\"note\":\"Open Core is free forever. Zero cloud tracking.\"}}"
+        );
+    }
+
+    // Live Stripe Checkout Session creation (pure Rust -> Stripe REST API when STRIPE_SECRET_KEY is set)
+    if let Ok(sk) = env::var("STRIPE_SECRET_KEY") {
+        let sk_clean: String = sk.chars().filter(|&c| c != '\r' && c != '\n' && c != '"').collect();
+        let price_var = match tier {
+            KinTier::Companion => "STRIPE_PRICE_COMPANION",
+            KinTier::Studio => "STRIPE_PRICE_STUDIO",
+            KinTier::OpenCore => "",
+        };
+        if let Ok(price_id) = env::var(price_var) {
+            let success_url = env::var("KIN_SUCCESS_URL")
+                .unwrap_or_else(|_| "https://kin.8b.is/?checkout=success".to_string());
+            let cancel_url = env::var("KIN_CANCEL_URL")
+                .unwrap_or_else(|_| "https://kin.8b.is/?checkout=cancel".to_string());
+            let mut child = match Command::new("curl")
+                .args([
+                    "-fsS",
+                    "-m",
+                    "15",
+                    "-K",
+                    "-",
+                    "-X",
+                    "POST",
+                    "https://api.stripe.com/v1/checkout/sessions",
+                    "-d",
+                    "mode=subscription",
+                    "-d",
+                    &format!("line_items[0][price]={}", price_id.trim()),
+                    "-d",
+                    "line_items[0][quantity]=1",
+                    "-d",
+                    &format!("success_url={success_url}"),
+                    "-d",
+                    &format!("cancel_url={cancel_url}"),
+                ])
+                .stdin(std::process::Stdio::piped())
+                .stdout(std::process::Stdio::piped())
+                .spawn()
+            {
+                Ok(c) => c,
+                Err(e) => {
+                    return format!("{{\"error\":\"stripe spawn failed: {}\"}}", json_escape(&e.to_string()));
+                }
+            };
+            if let Some(mut stdin) = child.stdin.take() {
+                let _ = writeln!(stdin, "header = \"Authorization: Bearer {sk_clean}\"");
+            }
+            if let Ok(out) = child.wait_with_output() {
+                if out.status.success() {
+                    if let Ok(resp) = String::from_utf8(out.stdout) {
+                        if let Some(url) = extract_json_field(&resp, "url") {
+                            return format!(
+                                "{{\"mode\":\"live-stripe\",\"tier\":\"{}\",\"checkout_url\":\"{}\"}}",
+                                tier.slug(),
+                                json_escape(&url)
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    format!(
+        "{{\"mode\":\"local-preview\",\"tier\":\"{}\",\"price_cents\":{},\"offline_demo_entitlement\":\"kin_v1_{}_{exp}_{seal:016x}\",\"setup\":\"Export STRIPE_SECRET_KEY + STRIPE_PRICE_COMPANION / STRIPE_PRICE_STUDIO on your 8b.is / i1.is host to activate live Stripe Checkout.\"}}",
+        tier.slug(),
+        tier.price_cents_monthly(),
+        tier.slug()
+    )
+}
+
+fn write_response(stream: &mut TcpStream, status: &str, content_type: &str, body: &[u8]) {
+    let header = format!(
+        "HTTP/1.1 {status}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\nConnection: close\r\nX-Kin-Privacy: 0-bytes-cloud\r\n\r\n",
+        body.len()
+    );
+    let _ = stream.write_all(header.as_bytes());
+    let _ = stream.write_all(body);
+}
+
+fn handle_client(mut stream: TcpStream) {
+    let mut reader = BufReader::new(match stream.try_clone() {
+        Ok(s) => s,
+        Err(_) => return,
+    });
+    let mut req_line = String::new();
+    if reader.read_line(&mut req_line).is_err() || req_line.is_empty() {
+        return;
+    }
+    let mut parts = req_line.split_whitespace();
+    let method = parts.next().unwrap_or("GET");
+    let path = parts.next().unwrap_or("/");
+
+    let mut content_len: usize = 0;
+    loop {
+        let mut line = String::new();
+        if reader.read_line(&mut line).is_err() || line.trim().is_empty() {
+            break;
+        }
+        if let Some((k, v)) = line.split_once(':') {
+            if k.eq_ignore_ascii_case("content-length") {
+                content_len = v.trim().parse().unwrap_or(0).min(65_536);
+            }
+        }
+    }
+
+    let mut body_buf = vec![0u8; content_len];
+    if content_len > 0 && reader.read_exact(&mut body_buf).is_err() {
+        return;
+    }
+    let body_str = String::from_utf8_lossy(&body_buf);
+
+    match (method, path) {
+        ("GET", "/") | ("GET", "/index.html") => {
+            write_response(&mut stream, "200 OK", "text/html; charset=utf-8", INDEX_HTML.as_bytes());
+        }
+        ("GET", "/healthz") => {
+            let j = format!(
+                "{{\"ok\":true,\"service\":\"kin.8b.is\",\"version\":\"{}\",\"cloud_egress_bytes\":0}}",
+                env!("CARGO_PKG_VERSION")
+            );
+            write_response(&mut stream, "200 OK", "application/json", j.as_bytes());
+        }
+        ("GET", "/api/telemetry") => {
+            let j = build_telemetry_json();
+            write_response(&mut stream, "200 OK", "application/json", j.as_bytes());
+        }
+        ("GET", "/api/models") => {
+            let j = build_models_json();
+            write_response(&mut stream, "200 OK", "application/json", j.as_bytes());
+        }
+        ("POST", "/api/chat") => {
+            let j = handle_chat(&body_str);
+            write_response(&mut stream, "200 OK", "application/json", j.as_bytes());
+        }
+        ("POST", "/api/stripe/checkout") => {
+            let j = handle_stripe_checkout(&body_str);
+            write_response(&mut stream, "200 OK", "application/json", j.as_bytes());
+        }
+        ("POST", "/api/stripe/webhook") => {
+            let exp = now_epoch_s() + 30 * 86_400;
+            let secret = env::var("KIN_LICENSE_SECRET")
+                .unwrap_or_else(|_| "kin-8b-is-dev-offline-key".to_string());
+            let seal = seal_offline_entitlement(KinTier::Companion, exp, secret.as_bytes());
+            let j = format!(
+                "{{\"received\":true,\"minted_offline_seal\":\"0x{seal:016x}\",\"expires\":{exp}}}"
+            );
+            write_response(&mut stream, "200 OK", "application/json", j.as_bytes());
+        }
+        _ => {
+            write_response(&mut stream, "404 Not Found", "application/json", b"{\"error\":\"not_found\"}");
+        }
+    }
+}
+
+fn main() {
+    let _ = START_TIME.set(Instant::now());
+    let bind = env::var("KIN_BIND").unwrap_or_else(|_| "127.0.0.1:8818".to_string());
+    let listener = TcpListener::bind(&bind).expect("failed to bind kin-server");
+    println!("kin.8b.is listening on http://{bind} (pure Rust, 0 B cloud telemetry)");
+    for stream in listener.incoming().flatten() {
+        thread::spawn(move || handle_client(stream));
+    }
+}

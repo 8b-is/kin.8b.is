@@ -1,0 +1,18 @@
+[Unit]
+Description=kin.8b.is — Sovereign Pure-Rust Local Companion & SparkDash Hub
+After=network-online.target
+
+[Service]
+Type=simple
+User=kin
+Environment=KIN_BIND=127.0.0.1:8818
+EnvironmentFile=-/etc/kin-8b-is.env
+ExecStart=/usr/local/bin/kin-server
+Restart=always
+RestartSec=2
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+
+[Install]
+WantedBy=multi-user.target
