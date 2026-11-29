@@ -363,6 +363,38 @@ tr:last-child td { border-bottom: none; }
 .tier li::before { content: ""; position: absolute; left: 0; top: 9px; width: 5px; height: 5px; border-radius: 50%; background: var(--emerald); }
 #stripeOut { margin-top: 12px; font-size: 12.5px; color: var(--amber); white-space: pre-wrap; }
 
+/* Live Demo Studio + FaceTime PiP */
+.studio-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 18px; align-items: start; }
+@media (max-width: 860px) { .studio-grid { grid-template-columns: 1fr; } }
+.ctrl-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+select {
+  background: #080d11; color: var(--ink);
+  border: 1px solid var(--line); border-radius: var(--radius-sm);
+  padding: 7px 10px; font-family: var(--font-mono); font-size: 12.5px;
+}
+.range-row { display: flex; align-items: center; gap: 12px; margin: 10px 0; font-size: 13px; color: var(--muted); }
+.range-row input[type="range"] { flex: 1; accent-color: var(--cyan); }
+.rec-dot {
+  display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--danger); margin-right: 4px;
+}
+.pip-shell {
+  position: fixed; right: 20px; bottom: 20px; z-index: 90;
+  width: 220px; background: var(--surface);
+  border: 1px solid var(--cyan); border-radius: var(--radius-md);
+  overflow: hidden; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  display: none;
+}
+.pip-shell.show { display: block; }
+.pip-shell.round { width: 176px; height: 176px; border-radius: 50%; }
+.pip-shell.round .pip-bar { display: none; }
+.pip-shell video { width: 100%; height: 100%; display: block; object-fit: cover; transform: scaleX(-1); background: #05080b; }
+.pip-bar {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 5px 8px; background: #0c141a; font-size: 11px; color: var(--muted);
+  border-top: 1px solid var(--line);
+}
+
 footer {
   margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--line);
   display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
@@ -379,6 +411,7 @@ footer {
     </div>
     <nav aria-label="Primary">
       <a href="#workbench">Workbench</a>
+      <a href="#studio">WST Studio</a>
       <a href="#models">Models (45)</a>
       <a href="#benchmarks">Benchmarks</a>
       <a href="#support" class="donate-link">Support the Lab</a>
@@ -501,6 +534,60 @@ footer {
           </div>
 
           <div class="models" id="modelList">Loading unified catalog...</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="studio">
+      <div class="sec-head">
+        <h2>Weight-Space-Time Demo Studio</h2>
+        <p>Wire your USB Smart Glasses, FaceTime camera PiP, and screen recorder directly into <code>kin.8b.is</code>. Every lens pulse computes a zero-float PHX <code>0x62</code> seal and syncs over local USB serial.</p>
+      </div>
+
+      <div class="studio-grid">
+        <div class="panel">
+          <div class="panel-top">
+            <h3>Weight-Space-Time (WST) Lens Programmer</h3>
+            <span class="panel-note mono" id="usbBadge">Probing USB smart glass...</span>
+          </div>
+          <div class="ctrl-row">
+            <select id="usbPortSelect" aria-label="USB Smart Glass serial port">
+              <option value="">No USB serial selected (preview mode)</option>
+            </select>
+            <button type="button" class="btn sm" id="refreshUsbBtn">Rescan USB</button>
+            <button type="button" class="btn primary sm" id="pulseWstBtn">Send 0x62 Lens Pulse</button>
+          </div>
+          <div class="range-row">
+            <label for="wstStep">Time step <code id="wstStepVal">t=0</code></label>
+            <input type="range" id="wstStep" min="0" max="108" value="12" />
+          </div>
+          <div class="ctrl-row">
+            <input type="text" id="wstIntent" value="latent-lora-lens-calibration" placeholder="Weight-space-time intent vector..." />
+            <button type="button" class="btn emerald sm" id="autoSweepBtn">Auto-sweep</button>
+          </div>
+          <div id="wstReadout" class="mono" style="font-size:12px;color:var(--muted);padding:10px;background:#080d11;border:1px solid var(--line);border-radius:6px;">
+            Ready. Toggle Smart Glasses above and fire a PHX 0x62 pulse to sync M4ND4L0R4 + USB glass.
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-top">
+            <h3>FaceTime PiP &amp; Screen Recorder</h3>
+            <span class="panel-note mono" id="recStatus">Standby (100% local)</span>
+          </div>
+          <div class="ctrl-row">
+            <select id="camSelect" aria-label="Camera device">
+              <option value="">Default camera (FaceTime HD)</option>
+            </select>
+          </div>
+          <div class="ctrl-row">
+            <button type="button" class="btn primary sm" id="camToggleBtn">Start FaceTime PiP</button>
+            <button type="button" class="btn sm" id="pipShapeBtn">Toggle circle PiP</button>
+            <button type="button" class="btn amber sm" id="recToggleBtn">Record screen + mic</button>
+          </div>
+          <p class="panel-note" style="margin:6px 0 0;">
+            Recordings stay 100% in browser memory and save directly to a local <code>.webm</code> file when you click Stop. Zero cloud upload.
+          </p>
         </div>
       </div>
     </section>
@@ -640,6 +727,14 @@ footer {
     <span>8b.is Lab — kin.8b.is and kin.i1.is — Pure Rust, zero Cloudflare, zero Python, zero purple</span>
     <span class="mono">PeetPedro + eightb + Lovetta Lane (PHX 0x62)</span>
   </footer>
+</div>
+
+<div class="pip-shell" id="pipShell" aria-label="FaceTime camera preview">
+  <video id="pipVideo" autoplay muted playsinline></video>
+  <div class="pip-bar">
+    <span class="mono">FaceTime PiP</span>
+    <button type="button" class="copy-btn" id="pipCloseBtn">Hide</button>
+  </div>
 </div>
 
 <script>
@@ -951,10 +1046,153 @@ async function startCheckout(tier) {
   else out.textContent = JSON.stringify(d, null, 2);
 }
 
+let camStream = null;
+let screenRecorder = null;
+let recChunks = [];
+let sweepTimer = null;
+
+async function loadHardware() {
+  try {
+    const r = await fetch('/api/hardware');
+    const d = await r.json();
+    const sel = document.getElementById('usbPortSelect');
+    const badge = document.getElementById('usbBadge');
+    const ports = d.serial_ports || [];
+    if (!ports.length) {
+      badge.textContent = 'No USB smart glass detected';
+      badge.style.color = 'var(--muted)';
+      sel.innerHTML = '<option value="">No USB serial detected (preview mode)</option>';
+    } else {
+      badge.textContent = `${ports.length} USB device(s) live`;
+      badge.style.color = 'var(--emerald)';
+      sel.innerHTML = ports.map(p => `<option value="${p.path}">${p.path} — ${p.kind}</option>`).join('') +
+        '<option value="">Preview only (do not write serial)</option>';
+    }
+  } catch (e) {}
+}
+
+async function fireWstPulse() {
+  const step_t = document.getElementById('wstStep').value;
+  document.getElementById('wstStepVal').textContent = 't=' + step_t;
+  const intent = document.getElementById('wstIntent').value.trim() || 'wst-pulse';
+  const port = document.getElementById('usbPortSelect').value;
+  const r = await fetch('/api/wst', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ lens_mask: String(activeLensMask), step_t: String(step_t), intent, port })
+  });
+  const d = await r.json();
+  drawMandala(d.mandala_pos, d.mandala_neg);
+  document.getElementById('wstReadout').textContent =
+    `t=${d.step_t} | PHX ${d.seal} | Tummo=${d.tummo} Water=${d.water} | J_IG=${d.info_gain_q16} | USB=${d.usb_status}`;
+  document.getElementById('councilMeta').textContent =
+    `WST t=${d.step_t} ${d.seal.slice(0,12)} (${d.usb_status})`;
+}
+
+async function listCameras() {
+  if (!navigator.mediaDevices?.enumerateDevices) return;
+  const devs = await navigator.mediaDevices.enumerateDevices();
+  const cams = devs.filter(d => d.kind === 'videoinput');
+  const sel = document.getElementById('camSelect');
+  if (!cams.length) return;
+  const cur = sel.value;
+  sel.innerHTML = cams.map((c, i) => `<option value="${c.deviceId}">${c.label || ('Camera ' + (i + 1))}</option>`).join('');
+  if (cur) sel.value = cur;
+}
+
+async function toggleFaceTimePiP() {
+  const shell = document.getElementById('pipShell');
+  const vid = document.getElementById('pipVideo');
+  const btn = document.getElementById('camToggleBtn');
+  if (camStream) {
+    camStream.getTracks().forEach(t => t.stop());
+    camStream = null;
+    vid.srcObject = null;
+    shell.classList.remove('show');
+    btn.textContent = 'Start FaceTime PiP';
+    return;
+  }
+  try {
+    const devId = document.getElementById('camSelect').value;
+    camStream = await navigator.mediaDevices.getUserMedia({
+      video: devId ? { deviceId: { exact: devId } } : true,
+      audio: false
+    });
+    vid.srcObject = camStream;
+    shell.classList.add('show');
+    btn.textContent = 'Stop FaceTime PiP';
+    listCameras();
+  } catch (e) {
+    document.getElementById('recStatus').textContent = 'Camera permission denied';
+  }
+}
+
+async function toggleScreenRecord() {
+  const btn = document.getElementById('recToggleBtn');
+  const status = document.getElementById('recStatus');
+  if (screenRecorder && screenRecorder.state === 'recording') {
+    screenRecorder.stop();
+    btn.textContent = 'Record screen + mic';
+    status.textContent = 'Saving local .webm...';
+    return;
+  }
+  try {
+    const disp = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+    let tracks = [...disp.getVideoTracks()];
+    try {
+      const mic = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+      tracks.push(...mic.getAudioTracks());
+    } catch (_) {}
+    const combined = new MediaStream(tracks);
+    recChunks = [];
+    screenRecorder = new MediaRecorder(combined, { mimeType: 'video/webm' });
+    screenRecorder.ondataavailable = e => { if (e.data.size > 0) recChunks.push(e.data); };
+    screenRecorder.onstop = () => {
+      combined.getTracks().forEach(t => t.stop());
+      const blob = new Blob(recChunks, { type: 'video/webm' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `kin-8b-is-wst-demo-${Date.now()}.webm`;
+      a.click();
+      status.textContent = `Saved local .webm (${Math.round(blob.size / 1024)} KB)`;
+    };
+    screenRecorder.start();
+    btn.innerHTML = '<span class="rec-dot"></span>Stop recording';
+    status.textContent = 'Recording locally...';
+  } catch (e) {
+    status.textContent = 'Screen recording canceled';
+  }
+}
+
+document.getElementById('refreshUsbBtn').addEventListener('click', loadHardware);
+document.getElementById('pulseWstBtn').addEventListener('click', fireWstPulse);
+document.getElementById('wstStep').addEventListener('input', fireWstPulse);
+document.getElementById('autoSweepBtn').addEventListener('click', e => {
+  if (sweepTimer) {
+    clearInterval(sweepTimer); sweepTimer = null;
+    e.currentTarget.textContent = 'Auto-sweep';
+    return;
+  }
+  e.currentTarget.textContent = 'Stop sweep';
+  sweepTimer = setInterval(() => {
+    const s = document.getElementById('wstStep');
+    s.value = String((parseInt(s.value, 10) + 1) % 109);
+    fireWstPulse();
+  }, 450);
+});
+document.getElementById('camToggleBtn').addEventListener('click', toggleFaceTimePiP);
+document.getElementById('pipCloseBtn').addEventListener('click', toggleFaceTimePiP);
+document.getElementById('pipShapeBtn').addEventListener('click', () => {
+  document.getElementById('pipShell').classList.toggle('round');
+});
+document.getElementById('recToggleBtn').addEventListener('click', toggleScreenRecord);
+
 checkReturnBanner();
 drawMandala();
 renderStarters();
 loadTelemetry();
+loadHardware();
+listCameras();
 loadSupport();
 loadLenses();
 loadModels();

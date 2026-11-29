@@ -255,6 +255,101 @@ fn build_support_json() -> String {
     )
 }
 
+fn build_hardware_json() -> String {
+    let mut ports: Vec<String> = Vec::new();
+    if let Ok(rd) = std::fs::read_dir("/dev") {
+        for entry in rd.flatten() {
+            if let Ok(name) = entry.file_name().into_string() {
+                if name.starts_with("cu.usbmodem")
+                    || name.starts_with("cu.usbserial")
+                    || name.starts_with("ttyUSB")
+                    || name.starts_with("ttyACM")
+                {
+                    ports.push(format!("/dev/{name}"));
+                }
+            }
+        }
+    }
+    ports.sort();
+
+    let mut ports_json = String::from("[");
+    for (i, p) in ports.iter().enumerate() {
+        if i > 0 {
+            ports_json.push(',');
+        }
+        let kind = if p.contains("usbmodem") {
+            "Espressif ESP32-S3 USB JTAG/Serial (Smart Glass)"
+        } else if p.contains("usbserial") {
+            "USB-Serial Bridge (Smart Glass / Lens Bus)"
+        } else {
+            "USB Serial Device"
+        };
+        ports_json.push_str(&format!(
+            "{{\"path\":\"{}\",\"kind\":\"{}\"}}",
+            json_escape(p),
+            json_escape(kind)
+        ));
+    }
+    ports_json.push(']');
+
+    let connected = !ports.is_empty();
+    format!(
+        "{{\"usb_smartglass_connected\":{connected},\"serial_ports\":{ports_json},\"cloud_egress_bytes\":0}}"
+    )
+}
+
+fn handle_wst_pulse(body: &str) -> String {
+    let lens_mask: u8 = extract_json_field(body, "lens_mask")
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(5);
+    let step_t: u64 = extract_json_field(body, "step_t")
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(0);
+    let intent = extract_json_field(body, "intent")
+        .unwrap_or_else(|| "weight-space-time-calibration".to_string());
+    let port = extract_json_field(body, "port").unwrap_or_default();
+
+    let payload_seed = format!("wst:t={step_t}:m={lens_mask}:{intent}");
+    let mono = compute_phx_monologue(CompanionLane::DeepMindBuilder, lens_mask, payload_seed.as_bytes());
+    let (pos_mask, neg_mask) = mandala_64_masks(payload_seed.as_bytes());
+
+    let frame = format!(
+        "{{\"phx\":\"0x62\",\"t\":{step_t},\"lens_mask\":{lens_mask},\"tummo\":{},\"water\":{},\"seal\":\"0x{:016x}\"}}\n",
+        mono.tummo_u4, mono.water_u4, mono.seal_u64
+    );
+
+    // Optional USB Smart Glass serial frame write (strictly /dev/cu.usb* or /dev/ttyUSB* / /dev/ttyACM*)
+    let mut usb_sent = false;
+    let mut usb_status = "preview-only".to_string();
+    let valid_dev = port.starts_with("/dev/cu.usb")
+        || port.starts_with("/dev/ttyUSB")
+        || port.starts_with("/dev/ttyACM");
+    if valid_dev {
+        match std::fs::OpenOptions::new().write(true).open(&port) {
+            Ok(mut f) => {
+                if f.write_all(frame.as_bytes()).is_ok() {
+                    usb_sent = true;
+                    usb_status = format!("synced:{port}");
+                } else {
+                    usb_status = format!("write-busy:{port}");
+                }
+            }
+            Err(_) => {
+                usb_status = format!("port-busy:{port}");
+            }
+        }
+    }
+
+    format!(
+        "{{\"step_t\":{step_t},\"lens_mask\":{lens_mask},\"seal\":\"0x{:016x}\",\"tummo\":{},\"water\":{},\"info_gain_q16\":{},\"mandala_pos\":\"0x{pos_mask:016x}\",\"mandala_neg\":\"0x{neg_mask:016x}\",\"usb_sent\":{usb_sent},\"usb_status\":\"{}\",\"cloud_egress_bytes\":0}}",
+        mono.seal_u64,
+        mono.tummo_u4,
+        mono.water_u4,
+        mono.info_gain_q16,
+        json_escape(&usb_status)
+    )
+}
+
 fn build_lenses_json() -> String {
     let mut s = String::from("{\"stack_mode\":\"jnsp-orthogonal-1.58b\",\"lenses\":[");
     for (i, l) in LATENT_LORA_LENSES.iter().enumerate() {
@@ -532,6 +627,14 @@ fn handle_client(mut stream: TcpStream) {
         }
         ("GET", "/api/lenses") => {
             let j = build_lenses_json();
+            write_response(&mut stream, "200 OK", "application/json", j.as_bytes());
+        }
+        ("GET", "/api/hardware") => {
+            let j = build_hardware_json();
+            write_response(&mut stream, "200 OK", "application/json", j.as_bytes());
+        }
+        ("POST", "/api/wst") => {
+            let j = handle_wst_pulse(&body_str);
             write_response(&mut stream, "200 OK", "application/json", j.as_bytes());
         }
         ("GET", "/api/support") => {
