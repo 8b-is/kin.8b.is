@@ -17,6 +17,7 @@ use kin_core::{
 };
 
 const INDEX_HTML: &str = include_str!("index.html");
+const MANDALA_HTML: &str = include_str!("mandala.html");
 static START_TIME: OnceLock<Instant> = OnceLock::new();
 
 fn json_escape(s: &str) -> String {
@@ -593,6 +594,9 @@ fn handle_client(mut stream: TcpStream) {
     match (method, path) {
         ("GET", "/") | ("GET", "/index.html") => {
             write_response(&mut stream, "200 OK", "text/html; charset=utf-8", INDEX_HTML.as_bytes());
+        }
+        ("GET", "/mandala") | ("GET", "/mandala/") | ("GET", "/mandala.html") => {
+            write_response(&mut stream, "200 OK", "text/html; charset=utf-8", MANDALA_HTML.as_bytes());
         }
         ("GET", "/healthz") => {
             let j = format!(

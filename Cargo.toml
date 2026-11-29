@@ -7,7 +7,7 @@ members = [
 resolver = "2"
 
 [workspace.package]
-version = "0.6.0"
+version = "0.7.0"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 authors = ["Peter Lodri Sec", "8b.is"]
@@ -16,4 +16,4 @@ homepage = "https://kin.8b.is"
 rust-version = "1.78"
 
 [workspace.dependencies]
-kin-core = { version = "0.6.0", path = "crates/kin-core" }
+kin-core = { version = "0.7.0", path = "crates/kin-core" }

@@ -395,6 +395,41 @@ select {
   border-top: 1px solid var(--line);
 }
 
+/* Interactive 8x8 Essence Ternary Matrix */
+.essence-wrap {
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 18px;
+  align-items: start;
+}
+@media (max-width: 720px) { .essence-wrap { grid-template-columns: 1fr; } }
+.grid-8x8 {
+  display: grid;
+  grid-template-columns: repeat(8, 28px);
+  gap: 4px;
+  background: #080d11;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  user-select: none;
+}
+.cell-t {
+  width: 28px; height: 28px;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  background: #0d161d;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  display: grid; place-items: center;
+  cursor: pointer;
+  padding: 0;
+}
+.cell-t.pos { background: rgba(78, 205, 196, 0.22); border-color: var(--cyan); color: var(--cyan); }
+.cell-t.neg { background: rgba(243, 156, 18, 0.22); border-color: var(--amber); color: var(--amber); }
+
 footer {
   margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--line);
   display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
@@ -409,9 +444,10 @@ footer {
       <span class="brand-name">kin<b>.8b.is</b></span>
       <span class="brand-tag">8b.is Sovereign AI Lab</span>
     </div>
-    <nav aria-label="Primary">
+      <nav aria-label="Primary">
       <a href="#workbench">Workbench</a>
       <a href="#studio">WST Studio</a>
+      <a href="/mandala" target="_blank" rel="noopener">ENTHEA Mandala</a>
       <a href="#models">Models (45)</a>
       <a href="#benchmarks">Benchmarks</a>
       <a href="#support" class="donate-link">Support the Lab</a>
@@ -588,6 +624,33 @@ footer {
           <p class="panel-note" style="margin:6px 0 0;">
             Recordings stay 100% in browser memory and save directly to a local <code>.webm</code> file when you click Stop. Zero cloud upload.
           </p>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-top:18px;">
+        <div class="panel-top">
+          <h3>8x8 Essence Ternary Matrix &amp; ENTHEA Mandala</h3>
+          <span class="panel-note mono" id="essenceMeta">64 trits {-1, 0, +1} · T/2 optical flip (4166 us)</span>
+        </div>
+        <div class="essence-wrap">
+          <div class="grid-8x8" id="essenceGrid" aria-label="8 by 8 ternary weight matrix"></div>
+          <div>
+            <p class="panel-note" style="margin:0 0 12px;">
+              Click any tile to paint ternary weights (<code>+1</code> cyan, <code>0</code> slate, <code>-1</code> amber). Enable <strong>8-fold Mandala symmetry</strong> to draw live geometric weight patterns, flip optical phase <code>T/2</code> (<code>-1 &lt;-&gt; +1</code>), or launch the full 5,070-line ENTHEA WebGL2 + Smart-Glass visualizer.
+            </p>
+            <div class="ctrl-row">
+              <button type="button" class="seg active" id="symToggleBtn">8-fold Mandala symmetry: ON</button>
+              <button type="button" class="btn amber sm" id="phaseFlipBtn">Phase T/2 Invert (4166 us)</button>
+              <button type="button" class="btn sm" id="clearEssenceBtn">Zero 8x8</button>
+              <button type="button" class="btn emerald sm" id="syncEssenceBtn">Sync 8x8 to Glass</button>
+            </div>
+            <div class="ctrl-row" style="margin-top:10px;">
+              <a class="btn primary sm" href="/mandala" target="_blank" rel="noopener">Launch Fullscreen ENTHEA / M4ND4L0R4 (/mandala)</a>
+            </div>
+            <div id="essenceHex" class="mono" style="font-size:12px;color:var(--muted);padding:8px 10px;background:#080d11;border:1px solid var(--line);border-radius:6px;">
+              pos=0x0000000000000000 | neg=0x0000000000000000 | +1: 0, -1: 0
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -1186,6 +1249,95 @@ document.getElementById('pipShapeBtn').addEventListener('click', () => {
   document.getElementById('pipShell').classList.toggle('round');
 });
 document.getElementById('recToggleBtn').addEventListener('click', toggleScreenRecord);
+
+/* Interactive 8x8 Essence Ternary Matrix */
+const essence = new Int8Array(64);
+let mandalaSymmetry = true;
+
+function initEssenceSeed() {
+  const seed = [
+    [1,1,1],[2,2,1],[3,3,1],[0,3,-1],[1,3,-1],[2,3,1]
+  ];
+  for (const [r, c, v] of seed) setEssenceSym(r, c, v);
+}
+
+function setEssenceSym(r, c, val) {
+  if (!mandalaSymmetry) {
+    essence[r * 8 + c] = val;
+    return;
+  }
+  const coords = [
+    [r, c], [r, 7 - c], [7 - r, c], [7 - r, 7 - c],
+    [c, r], [c, 7 - r], [7 - c, r], [7 - c, 7 - r]
+  ];
+  for (const [rr, cc] of coords) essence[rr * 8 + cc] = val;
+}
+
+function essenceMasks() {
+  let pos = 0n, neg = 0n, pCount = 0, nCount = 0;
+  for (let i = 0; i < 64; i++) {
+    if (essence[i] > 0) { pos |= (1n << BigInt(i)); pCount++; }
+    else if (essence[i] < 0) { neg |= (1n << BigInt(i)); nCount++; }
+  }
+  return {
+    posHex: '0x' + pos.toString(16).padStart(16, '0'),
+    negHex: '0x' + neg.toString(16).padStart(16, '0'),
+    pCount, nCount
+  };
+}
+
+function renderEssence() {
+  const grid = document.getElementById('essenceGrid');
+  if (!grid) return;
+  let html = '';
+  for (let i = 0; i < 64; i++) {
+    const v = essence[i];
+    const cls = v > 0 ? 'pos' : (v < 0 ? 'neg' : '');
+    const lbl = v > 0 ? '+1' : (v < 0 ? '-1' : '0');
+    html += `<button type="button" class="cell-t ${cls}" data-i="${i}">${lbl}</button>`;
+  }
+  grid.innerHTML = html;
+  const m = essenceMasks();
+  drawMandala(m.posHex, m.negHex);
+  document.getElementById('essenceHex').textContent =
+    `pos=${m.posHex} | neg=${m.negHex} | +1: ${m.pCount}, -1: ${m.nCount}`;
+}
+
+document.getElementById('essenceGrid').addEventListener('click', e => {
+  const b = e.target.closest('.cell-t'); if (!b) return;
+  const idx = parseInt(b.dataset.i, 10);
+  const r = Math.floor(idx / 8), c = idx % 8;
+  const cur = essence[idx];
+  const next = cur === 0 ? 1 : (cur === 1 ? -1 : 0);
+  setEssenceSym(r, c, next);
+  renderEssence();
+});
+
+document.getElementById('symToggleBtn').addEventListener('click', e => {
+  mandalaSymmetry = !mandalaSymmetry;
+  e.currentTarget.classList.toggle('active', mandalaSymmetry);
+  e.currentTarget.textContent = '8-fold Mandala symmetry: ' + (mandalaSymmetry ? 'ON' : 'OFF');
+});
+
+document.getElementById('phaseFlipBtn').addEventListener('click', () => {
+  for (let i = 0; i < 64; i++) essence[i] = -essence[i];
+  renderEssence();
+  document.getElementById('essenceMeta').textContent = 'Phase T/2 inverted (-1 <-> +1, 4166 us, 0 mem writes)';
+});
+
+document.getElementById('clearEssenceBtn').addEventListener('click', () => {
+  essence.fill(0);
+  renderEssence();
+});
+
+document.getElementById('syncEssenceBtn').addEventListener('click', () => {
+  const m = essenceMasks();
+  document.getElementById('wstIntent').value = `dw64:${m.posHex}:${m.negHex}`;
+  fireWstPulse();
+});
+
+initEssenceSeed();
+renderEssence();
 
 checkReturnBanner();
 drawMandala();
