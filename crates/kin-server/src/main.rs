@@ -1,8 +1,6 @@
 #![forbid(unsafe_code)]
-//! `kin-server` — Pure-Rust, zero-dependency HTTP server for `kin.8b.is` / `kin.i1.is`.
-//! Zero Cloudflare, zero Python, zero Node, zero cloud telemetry.
-
-mod amd_worker;
+//! `kin-server` — Pure-Rust, zero-dependency, 100% local bare-metal HTTP server for `kin.8b.is` / `kin.i1.is`.
+//! Zero Cloudflare, zero Python, zero Node, zero cloud inference.
 
 use std::env;
 use std::io::{BufRead, BufReader, Read, Write};
@@ -13,9 +11,9 @@ use std::thread;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 use kin_core::{
-    classify_ram_fit, info_gain_q16, lane_system_prompt, mandala_64_masks, needs_crisis_support,
-    seal_mem8_journal, seal_offline_entitlement, CompanionLane, CouncilVoice, KinTier,
-    TOTAL_UNIFIED_HF_REPOS, UNIFIED_MODELS,
+    classify_ram_fit, compute_phx_monologue, info_gain_q16, lane_system_prompt, mandala_64_masks,
+    needs_crisis_support, seal_mem8_journal, seal_offline_entitlement, CompanionLane, CouncilVoice,
+    KinTier, LATENT_LORA_LENSES, TOTAL_UNIFIED_HF_REPOS, UNIFIED_MODELS,
 };
 
 const INDEX_HTML: &str = include_str!("index.html");
@@ -111,11 +109,11 @@ fn build_telemetry_json() -> String {
     } else {
         "local-llm-linked"
     };
-    let amd_ready = amd_worker::amd_worker_ready();
     format!(
-        "{{\"cloud_egress_bytes\":0,\"cpu_cores\":{cores},\"ram_total_gb\":{ram_gb},\"os\":\"{}\",\"arch\":\"{}\",\"uptime_s\":{up},\"unified_hf_repos\":{TOTAL_UNIFIED_HF_REPOS},\"local_llm_mode\":\"{mode}\",\"amd_worker_ready\":{amd_ready}}}",
+        "{{\"cloud_egress_bytes\":0,\"cpu_cores\":{cores},\"ram_total_gb\":{ram_gb},\"os\":\"{}\",\"arch\":\"{}\",\"uptime_s\":{up},\"unified_hf_repos\":{TOTAL_UNIFIED_HF_REPOS},\"local_llm_mode\":\"{mode}\",\"lora_lenses\":{}}}",
         env::consts::OS,
-        env::consts::ARCH
+        env::consts::ARCH,
+        LATENT_LORA_LENSES.len()
     )
 }
 
@@ -239,11 +237,35 @@ fn parse_lane(slug: &str) -> CompanionLane {
     }
 }
 
+fn build_lenses_json() -> String {
+    let mut s = String::from("{\"stack_mode\":\"jnsp-orthogonal-1.58b\",\"lenses\":[");
+    for (i, l) in LATENT_LORA_LENSES.iter().enumerate() {
+        if i > 0 {
+            s.push(',');
+        }
+        s.push_str(&format!(
+            "{{\"bit\":{},\"slug\":\"{}\",\"label\":\"{}\",\"patch\":\"{}\",\"alpha_q16\":{},\"bpw_x100\":{},\"purpose\":\"{}\"}}",
+            l.bit,
+            l.slug,
+            json_escape(l.label),
+            l.patch_file,
+            l.default_alpha_q16,
+            l.bpw_x100,
+            json_escape(l.purpose)
+        ));
+    }
+    s.push_str("]}");
+    s
+}
+
 fn handle_chat(body: &str) -> String {
     let lane_slug = extract_json_field(body, "lane").unwrap_or_else(|| "everyday".to_string());
     let msg = extract_json_field(body, "message").unwrap_or_default();
+    let lens_mask_str = extract_json_field(body, "lens_mask").unwrap_or_else(|| "5".to_string());
+    let lens_mask: u8 = lens_mask_str.parse().unwrap_or(5);
     let lane = parse_lane(&lane_slug);
     let crisis = needs_crisis_support(&msg);
+    let mono = compute_phx_monologue(lane, lens_mask, msg.as_bytes());
 
     if crisis {
         let reply = "I hear that you are carrying something really heavy right now, and you don't have to face it alone. Because Kin runs 100% locally and isn't a clinician, please reach out to a real human right now:\n- US & Canada: Call or text 988 (24/7 Suicide & Crisis Lifeline)\n- UK: Call 111 or Samaritans 116 123\n- EU: Call 112\n- International: https://findahelpline.com\nIf you want, we can also take one slow breath together while you reach out.";
@@ -305,8 +327,13 @@ fn handle_chat(body: &str) -> String {
         ),
     };
     format!(
-        "{{\"lane\":\"{}\",\"crisis_support\":false,\"cloud_egress_bytes\":0,\"reply\":\"{}\"}}",
+        "{{\"lane\":\"{}\",\"crisis_support\":false,\"cloud_egress_bytes\":0,\"phx_monologue\":{{\"seal\":\"0x{:016x}\",\"lens_mask\":{},\"tummo\":{},\"water\":{},\"info_gain_q16\":{}}},\"reply\":\"{}\"}}",
         lane.slug(),
+        mono.seal_u64,
+        mono.lens_mask,
+        mono.tummo_u4,
+        mono.water_u4,
+        mono.info_gain_q16,
         json_escape(&reply)
     )
 }
@@ -478,28 +505,8 @@ fn handle_client(mut stream: TcpStream) {
             let j = handle_journal_post(&body_str);
             write_response(&mut stream, "200 OK", "application/json", j.as_bytes());
         }
-        ("POST", "/api/worker/amd") => {
-            let model = extract_json_field(&body_str, "model")
-                .unwrap_or_else(|| amd_worker::DEFAULT_AMD_WORKER_MODEL.to_string());
-            let task = extract_json_field(&body_str, "task").unwrap_or_default();
-            let sys = "Caveman-Ultra background worker for kin.8b.is. Be terse, accurate, zero fluff.";
-            let j = match amd_worker::dispatch_amd_worker(
-                &model,
-                sys,
-                &task,
-                json_escape,
-                extract_json_field,
-            ) {
-                Ok(ans) => format!(
-                    "{{\"ok\":true,\"provider\":\"amd-tokenlab\",\"model\":\"{}\",\"output\":\"{}\"}}",
-                    json_escape(&model),
-                    json_escape(&ans)
-                ),
-                Err(err) => format!(
-                    "{{\"ok\":false,\"provider\":\"amd-tokenlab\",\"error\":\"{}\"}}",
-                    json_escape(&err)
-                ),
-            };
+        ("GET", "/api/lenses") => {
+            let j = build_lenses_json();
             write_response(&mut stream, "200 OK", "application/json", j.as_bytes());
         }
         ("POST", "/api/stripe/checkout") => {

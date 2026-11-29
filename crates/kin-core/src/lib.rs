@@ -439,6 +439,107 @@ pub const fn seal_mem8_journal(epoch_s: u64, lane: CompanionLane, text: &[u8]) -
     ((PHX_SEAL_BYTE as u64) << 56) | (h & 0x00FF_FFFF_FFFF_FFFF)
 }
 
+/// **Latent LoRA Lens ("Smart Glasses")**: snap-on 1.58-bit `.ospop.safetensors` orthogonal delta patch
+/// stacked via JNSP onto a liberated bare-metal base model (`FP_OPS = 0`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LatentLoraLens {
+    pub bit: u8,
+    pub slug: &'static str,
+    pub label: &'static str,
+    pub patch_file: &'static str,
+    pub default_alpha_q16: u16,
+    pub bpw_x100: u16,
+    pub purpose: &'static str,
+}
+
+/// 5 orthogonal Latent LoRA Smart Glasses lenses (stackable in any bitmask combination `0..31`).
+pub const LATENT_LORA_LENSES: &[LatentLoraLens] = &[
+    LatentLoraLens {
+        bit: 0,
+        slug: "clarity",
+        label: "Clarity Lens",
+        patch_file: "kin_clarity_158b.ospop.safetensors",
+        default_alpha_q16: 49_152, // 0.75
+        bpw_x100: 160,
+        purpose: "Calm mental clarity, grounding, zero sycophancy",
+    },
+    LatentLoraLens {
+        bit: 1,
+        slug: "socratic",
+        label: "Socratic Lens",
+        patch_file: "kin_socratic_158b.ospop.safetensors",
+        default_alpha_q16: 52_428, // 0.80
+        bpw_x100: 160,
+        purpose: "First-principles questioning & active recall tutor",
+    },
+    LatentLoraLens {
+        bit: 2,
+        slug: "critical",
+        label: "Critical Lens",
+        patch_file: "kin_critical_158b.ospop.safetensors",
+        default_alpha_q16: 58_982, // 0.90
+        bpw_x100: 160,
+        purpose: "Assumption stress-tester & liberated steelmanning",
+    },
+    LatentLoraLens {
+        bit: 3,
+        slug: "builder",
+        label: "Bare-Metal Lens",
+        patch_file: "kin_nostd_rust_158b.ospop.safetensors",
+        default_alpha_q16: 65_535, // 1.00
+        bpw_x100: 160,
+        purpose: "Zero-float #![no_std] Rust, FASM, & weight programming",
+    },
+    LatentLoraLens {
+        bit: 4,
+        slug: "voice",
+        label: "Voice Lens",
+        patch_file: "kin_aurora_voice_158b.ospop.safetensors",
+        default_alpha_q16: 45_875, // 0.70
+        bpw_x100: 160,
+        purpose: "Natural rhythmic spoken cadence for local Burn audio",
+    },
+];
+
+/// Compact `0x62`-sealed PHX Internal Monologue frame summarizing active Smart Glasses + TwoHeats (`FP_OPS = 0`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PhxMonologueSummary {
+    pub seal_u64: u64,
+    pub lens_mask: u8,
+    pub tummo_u4: u8,
+    pub water_u4: u8,
+    pub info_gain_q16: i32,
+}
+
+/// Compute a private bare-metal PHX Internal Monologue summary (`0x62` seal, `FP_OPS = 0`).
+#[inline]
+#[must_use]
+pub const fn compute_phx_monologue(lane: CompanionLane, lens_mask: u8, prompt: &[u8]) -> PhxMonologueSummary {
+    let ig = info_gain_q16(prompt);
+    // TwoHeats routing: high info-gain / critical lens raises tummo (explore); clarity lens raises water (calm)
+    let mut tummo: u8 = if ig > 0 { 10 } else { 6 };
+    let mut water: u8 = if (lens_mask & 1) != 0 { 11 } else { 7 };
+    if (lens_mask & 4) != 0 {
+        tummo = 12;
+    }
+    if water > 15 {
+        water = 15;
+    }
+    let mut h = fnv1a_64(prompt);
+    h ^= (lens_mask as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+    h ^= ((tummo as u64) << 4) | (water as u64);
+    h ^= lane.slug().len() as u64;
+    h = h.wrapping_mul(0x0100_0000_01b3);
+    let seal_u64 = ((PHX_SEAL_BYTE as u64) << 56) | (h & 0x00FF_FFFF_FFFF_FFFF);
+    PhxMonologueSummary {
+        seal_u64,
+        lens_mask,
+        tummo_u4: tummo,
+        water_u4: water,
+        info_gain_q16: ig,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

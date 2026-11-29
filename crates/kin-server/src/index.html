@@ -146,6 +146,7 @@ footer { border-top: 1px solid var(--border); padding-top: 18px; color: var(--mu
         <button class="tab" data-lane="voice-edge">Voice & Edge</button>
         <button class="tab" data-lane="builder">Deep Mind & Code</button>
       </div>
+      <div class="tabs" id="lensTabs" title="Latent LoRA Smart Glasses (.ospop 1.58b JNSP orthogonal stack)"></div>
       <div class="chat-log" id="chatLog">
         <div class="msg kin">Kin online (0 B cloud). Tell me what you're working through, learning, or planning today.</div>
       </div>
@@ -232,8 +233,28 @@ footer { border-top: 1px solid var(--border); padding-top: 18px; color: var(--mu
 
 <script>
 let activeLane = 'everyday';
+let activeLensMask = 5; // Clarity (1) + Critical (4) Smart Glasses on by default
 let allModels = [];
 let activeFilter = 'all';
+
+async function loadLenses() {
+  try {
+    const r = await fetch('/api/lenses');
+    const d = await r.json();
+    const box = document.getElementById('lensTabs');
+    if (!box) return;
+    box.innerHTML = (d.lenses || []).map(l => {
+      const on = (activeLensMask & (1 << l.bit)) !== 0;
+      return `<button type="button" class="tab ${on ? 'active' : ''}" data-bit="${l.bit}" title="${l.patch} (${(l.bpw_x100/100).toFixed(2)} bpw): ${l.purpose}">👓 ${l.label}</button>`;
+    }).join('');
+    box.onclick = e => {
+      const b = e.target.closest('.tab'); if (!b) return;
+      const bit = parseInt(b.dataset.bit, 10);
+      activeLensMask ^= (1 << bit);
+      b.classList.toggle('active');
+    };
+  } catch (e) {}
+}
 
 async function loadTelemetry() {
   try {
@@ -350,9 +371,13 @@ document.getElementById('chatForm').addEventListener('submit', async e => {
   const r = await fetch('/api/chat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ lane: activeLane, message: msg })
+    body: JSON.stringify({ lane: activeLane, lens_mask: String(activeLensMask), message: msg })
   });
   const d = await r.json();
+  if (d.phx_monologue) {
+    document.getElementById('councilMeta').textContent =
+      `PHX 0x62=${d.phx_monologue.seal.slice(0,12)} · Heats(${d.phx_monologue.tummo}/${d.phx_monologue.water}) · Lenses=0x${d.phx_monologue.lens_mask.toString(16)} · 0 B cloud`;
+  }
   log.insertAdjacentHTML('beforeend', `<div class="msg kin ${d.crisis_support ? 'crisis' : ''}"></div>`);
   log.lastElementChild.textContent = d.reply;
   log.scrollTop = log.scrollHeight;
@@ -376,6 +401,7 @@ async function startCheckout(tier) {
 
 loadTelemetry();
 loadModels();
+loadLenses();
 setInterval(loadTelemetry, 5000);
 </script>
 </body>
