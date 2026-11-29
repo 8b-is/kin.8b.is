@@ -19,6 +19,7 @@ use kin_core::{
 const INDEX_HTML: &str = include_str!("index.html");
 const MANDALA_HTML: &str = include_str!("mandala.html");
 static START_TIME: OnceLock<Instant> = OnceLock::new();
+static HOST_RAM_GB: OnceLock<u64> = OnceLock::new();
 
 fn json_escape(s: &str) -> String {
     let mut out = String::with_capacity(s.len() + 8);
@@ -70,6 +71,10 @@ fn extract_json_field(body: &str, key: &str) -> Option<String> {
 }
 
 fn host_ram_gb() -> u64 {
+    *HOST_RAM_GB.get_or_init(detect_host_ram_gb)
+}
+
+fn detect_host_ram_gb() -> u64 {
     #[cfg(target_os = "macos")]
     {
         if let Ok(out) = Command::new("sysctl").args(["-n", "hw.memsize"]).output() {
@@ -559,6 +564,8 @@ fn write_response(stream: &mut TcpStream, status: &str, content_type: &str, body
 }
 
 fn handle_client(mut stream: TcpStream) {
+    let _ = stream.set_read_timeout(Some(std::time::Duration::from_secs(5)));
+    let _ = stream.set_write_timeout(Some(std::time::Duration::from_secs(10)));
     let mut reader = BufReader::new(match stream.try_clone() {
         Ok(s) => s,
         Err(_) => return,
