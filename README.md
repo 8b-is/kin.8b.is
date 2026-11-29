@@ -1,24 +1,31 @@
-# `kin.8b.is` (`kin.i1.is`) — 8b.is Sovereign AI Lab
+# `kin.8b.is` (`kin.i1.is`) — 8b.is Sovereign AI Lab (`v0.9.0`)
 
 **Attention is ALL We Need. Software is dead. Own your local, private, liberated companion.**
 
 100% Pure Rust · Zero external crates · Zero Cloudflare · Zero Python · Zero Node · Zero cloud inference · Zero purple.
 
-## Architecture (`v0.4.0`)
+## Architecture (`v0.9.0`)
 
 | Crate / Path | Role | Invariants |
 | :--- | :--- | :--- |
 | [`crates/kin-core`](crates/kin-core) | Unified `PeetPedro` (41) + `eightb` (4) = **45 HF model catalog** across 4 Companion Lanes, `hf-mac` integer RAM-fit classifier, **5 stackable 1.58-bit Latent LoRA Smart Glasses**, **PHX `0x62` internal monologue**, `dyad-mapping` 3-voice Council + `M4ND4L0R4` 64-petal salience masks, `Information-Gain-Sampler` `J_IG` epistemic score, local MEM8 journal seal, crisis-support guard, and offline `0x62` Stripe license verifier | `#![no_std]`, `#![forbid(unsafe_code)]`, `FP_OPS = 0`, dual-arch `aarch64`/`x86_64` |
-| [`crates/kin-server`](crates/kin-server) | Zero-dependency HTTP server (`484 KB` release binary) + embedded `27.4 KB` `mia-ai.net`-inspired 8b.is Lab SPA + SparkDash live telemetry + local-first chat/council/journal + Lovetta Lane support rails (`/api/support`, GitHub Sponsors, Wise, Stripe Checkout) | `#![forbid(unsafe_code)]`, `0` external crates, `0 B` cloud inference |
-| [`crates/kin-desktop`](crates/kin-desktop) | Native desktop launcher (`kin`, `408 KB`) booting `kin-server` on `127.0.0.1:8818` and opening OS window | `#![forbid(unsafe_code)]` |
-| [`deploy/Caddyfile`](deploy/Caddyfile) | Direct `kin.8b.is` / `kin.i1.is` auto-TLS reverse proxy + systemd unit (no Cloudflare) | `no-referrer`, `DENY` frames |
+| [`crates/kin-server`](crates/kin-server) | Zero-dependency HTTP server (`766 KB` LTO+strip release binary with embedded Lab SPA + full 5,070-line ENTHEA `/mandala`), `OnceLock` RAM cache, 5s/10s socket timeouts, collapsible PHX `0x62` monologue drawer, readable local MEM8 journal, searchable RAM-filtered model hub, **Weight-Space-Time (`WST`) Demo Studio** (USB Smart Glass `/dev/cu.usb*` `0x62` serial sync, interactive 8×8 Essence ternary matrix + `T/2` 4166 µs optical phase flip, draggable FaceTime PiP, 2s chunked local `.webm` recorder), and Lovetta Lane support rails (`/api/support`, GitHub Sponsors, Wise, Stripe Checkout) | `#![forbid(unsafe_code)]`, `0` external crates, `0 B` cloud egress |
+| [`crates/kin-desktop`](crates/kin-desktop) | Native desktop launcher (`kin`, `330 KB` LTO+strip) with `--studio`, `--mandala`, `--port`, `--no-open`, `--version`; reuses live `kin-server` if already listening | `#![forbid(unsafe_code)]` |
+| [`deploy/Caddyfile`](deploy/Caddyfile) | Direct `kin.8b.is` / `kin.i1.is` auto-TLS reverse proxy + systemd unit (no Cloudflare; authoritative DNS in [`8b-is/i1-dns`](https://github.com/8b-is/i1-dns)) | `no-referrer`, `DENY` frames |
+
+## Verified `g8t.is` Capsule & Ecosystem
+
+- **`g8t.is` Capsule**: `kin_wst_phase_invert_u64` (`19b93114c243fcc25eeec6882054ef30`) — **79 B**, **16 ASM instructions**, **5.25 cycles/op**, **1.64 ns/op**, Equivalence Crown + Sub-10 Cycle (`500 FKN`).
+- **Companion Stack**: [`8b-is/omnispherepop`](https://github.com/8b-is/omnispherepop) (`v1.16.0` — 1.58b weight programming, `1,655 B` FASM→WASM Bonsai Transformer, Triangle of Elders & CaveCrew Swarm skills) · [`8b-is/phx`](https://github.com/8b-is/phx) (`v1.5.0`) · [`8b-is/m4nd4l0r4`](https://github.com/8b-is/m4nd4l0r4) · [`8b-is/smart-tree`](https://codeberg.org/8b-is/smart-tree).
 
 ## Quick Start
 
 ```bash
 cargo run --release -p kin-server   # -> http://127.0.0.1:8818
 # Or launch native desktop wrapper:
-cargo build --release --workspace && ./target/release/kin
+cargo build --release --workspace
+./target/release/kin --studio       # -> http://127.0.0.1:8818/#studio
+./target/release/kin --mandala      # -> http://127.0.0.1:8818/mandala (Eco 30fps anti-freeze)
 ```
 
 ## Bind Local Liberated Weights (`PeetPedro` / `eightb`)
