@@ -13,7 +13,8 @@ use std::thread;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 use kin_core::{
-    lane_system_prompt, needs_crisis_support, seal_offline_entitlement, CompanionLane, KinTier,
+    classify_ram_fit, info_gain_q16, lane_system_prompt, mandala_64_masks, needs_crisis_support,
+    seal_mem8_journal, seal_offline_entitlement, CompanionLane, CouncilVoice, KinTier,
     TOTAL_UNIFIED_HF_REPOS, UNIFIED_MODELS,
 };
 
@@ -119,15 +120,17 @@ fn build_telemetry_json() -> String {
 }
 
 fn build_models_json() -> String {
+    let ram_gb = host_ram_gb();
     let mut s = format!(
-        "{{\"total_hf_repos\":{TOTAL_UNIFIED_HF_REPOS},\"namespaces\":[\"PeetPedro\",\"eightb\"],\"models\":["
+        "{{\"total_hf_repos\":{TOTAL_UNIFIED_HF_REPOS},\"host_ram_gb\":{ram_gb},\"namespaces\":[\"PeetPedro\",\"eightb\"],\"models\":["
     );
     for (i, m) in UNIFIED_MODELS.iter().enumerate() {
         if i > 0 {
             s.push(',');
         }
+        let fit = classify_ram_fit(m.est_ram_mb, ram_gb).slug();
         s.push_str(&format!(
-            "{{\"id\":\"{}\",\"namespace\":\"{}\",\"lane\":\"{}\",\"lane_label\":\"{}\",\"params_m\":{},\"quant\":\"{}\",\"est_ram_mb\":{},\"downloads\":{},\"role\":\"{}\"}}",
+            "{{\"id\":\"{}\",\"namespace\":\"{}\",\"lane\":\"{}\",\"lane_label\":\"{}\",\"params_m\":{},\"quant\":\"{}\",\"est_ram_mb\":{},\"fit_tier\":\"{fit}\",\"downloads\":{},\"role\":\"{}\"}}",
             json_escape(m.id),
             json_escape(m.namespace),
             m.lane.slug(),
@@ -141,6 +144,90 @@ fn build_models_json() -> String {
     }
     s.push_str("]}");
     s
+}
+
+fn handle_council(body: &str) -> String {
+    let msg = extract_json_field(body, "message").unwrap_or_default();
+    let crisis = needs_crisis_support(&msg);
+    let (pos_mask, neg_mask) = mandala_64_masks(msg.as_bytes());
+    let ig = info_gain_q16(msg.as_bytes());
+    let mode = if ig > 0 { "socratic-clarify" } else { "direct-action" };
+
+    let cold = format!(
+        "{}: What assumption inside \"{}\" would break first if stress-tested?",
+        CouncilVoice::ColdReasoner.label(),
+        msg
+    );
+    let hot = format!(
+        "{}: Flip the frame — what completely different angle opens up if you remove the biggest constraint?",
+        CouncilVoice::HotExplorer.label()
+    );
+    let calm = if crisis {
+        format!(
+            "{}: Pause and breathe. Please reach a real human right now (988 US/CA, 112 EU, findahelpline.com).",
+            CouncilVoice::CalmListener.label()
+        )
+    } else {
+        format!(
+            "{}: Notice how your body feels reading this. Pick one small, honest next step — not ten.",
+            CouncilVoice::CalmListener.label()
+        )
+    };
+
+    format!(
+        "{{\"crisis_support\":{crisis},\"info_gain_q16\":{ig},\"epistemic_mode\":\"{mode}\",\"mandala_pos\":\"0x{pos_mask:016x}\",\"mandala_neg\":\"0x{neg_mask:016x}\",\"voices\":[{{\"role\":\"cold\",\"text\":\"{}\"}},{{\"role\":\"hot\",\"text\":\"{}\"}},{{\"role\":\"calm\",\"text\":\"{}\"}}]}}",
+        json_escape(&cold),
+        json_escape(&hot),
+        json_escape(&calm)
+    )
+}
+
+fn journal_path() -> std::path::PathBuf {
+    if let Ok(p) = env::var("KIN_JOURNAL_PATH") {
+        return std::path::PathBuf::from(p);
+    }
+    let home = env::var("HOME").unwrap_or_else(|_| ".".to_string());
+    std::path::PathBuf::from(home).join(".kin-journal.jsonl")
+}
+
+fn handle_journal_post(body: &str) -> String {
+    let lane_slug = extract_json_field(body, "lane").unwrap_or_else(|| "everyday".to_string());
+    let text = extract_json_field(body, "text").unwrap_or_default();
+    let lane = parse_lane(&lane_slug);
+    let ts = now_epoch_s();
+    let seal = seal_mem8_journal(ts, lane, text.as_bytes());
+    let line = format!(
+        "{{\"ts\":{ts},\"lane\":\"{}\",\"seal\":\"0x{seal:016x}\",\"text\":\"{}\"}}\n",
+        lane.slug(),
+        json_escape(&text)
+    );
+    let path = journal_path();
+    let ok = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&path)
+        .and_then(|mut f| f.write_all(line.as_bytes()))
+        .is_ok();
+    format!(
+        "{{\"saved\":{ok},\"ts\":{ts},\"seal\":\"0x{seal:016x}\",\"path\":\"{}\",\"cloud_egress_bytes\":0}}",
+        json_escape(&path.display().to_string())
+    )
+}
+
+fn handle_journal_get() -> String {
+    let path = journal_path();
+    let raw = std::fs::read_to_string(&path).unwrap_or_default();
+    let lines: Vec<&str> = raw.lines().filter(|l| !l.trim().is_empty()).collect();
+    let tail_start = lines.len().saturating_sub(12);
+    let mut out = format!("{{\"count\":{},\"entries\":[", lines.len());
+    for (i, l) in lines[tail_start..].iter().enumerate() {
+        if i > 0 {
+            out.push(',');
+        }
+        out.push_str(l);
+    }
+    out.push_str("]}");
+    out
 }
 
 fn parse_lane(slug: &str) -> CompanionLane {
@@ -377,6 +464,18 @@ fn handle_client(mut stream: TcpStream) {
         }
         ("POST", "/api/chat") => {
             let j = handle_chat(&body_str);
+            write_response(&mut stream, "200 OK", "application/json", j.as_bytes());
+        }
+        ("POST", "/api/council") => {
+            let j = handle_council(&body_str);
+            write_response(&mut stream, "200 OK", "application/json", j.as_bytes());
+        }
+        ("GET", "/api/journal") => {
+            let j = handle_journal_get();
+            write_response(&mut stream, "200 OK", "application/json", j.as_bytes());
+        }
+        ("POST", "/api/journal") => {
+            let j = handle_journal_post(&body_str);
             write_response(&mut stream, "200 OK", "application/json", j.as_bytes());
         }
         ("POST", "/api/worker/amd") => {

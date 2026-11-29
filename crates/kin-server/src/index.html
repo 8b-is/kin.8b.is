@@ -152,7 +152,13 @@ footer { border-top: 1px solid var(--border); padding-top: 18px; color: var(--mu
       <form class="chat-row" id="chatForm">
         <input type="text" id="chatIn" placeholder="Ask honestly, think out loud, or plan your day..." autocomplete="off" />
         <button class="btn" type="submit">Send</button>
+        <button class="btn em" type="button" id="councilBtn" title="dyad-mapping 3-voice Council">Council (3)</button>
+        <button class="btn am" type="button" id="saveJournalBtn" title="Save to local 0x62 MEM8 journal">MEM8 Save</button>
       </form>
+      <div style="display:flex;align-items:center;gap:12px;margin-top:10px;font-size:11px;color:var(--muted);">
+        <svg id="mandalaSvg" width="44" height="44" viewBox="0 0 64 64" style="flex-shrink:0;"></svg>
+        <span id="councilMeta" class="mono">M4ND4L0R4 64-petal salience · Information-Gain epistemic ready · MEM8 local journal</span>
+      </div>
     </div>
 
     <div class="card" id="models">
@@ -253,16 +259,70 @@ function renderModels() {
   const list = activeFilter === 'all' ? allModels : allModels.filter(m => m.lane === activeFilter);
   box.innerHTML = list.map(m => {
     const cmd = `hf download ${m.id}`;
+    const fitCol = m.fit_tier === 'fits' ? 'var(--emerald)' : (m.fit_tier === 'tight' ? 'var(--amber)' : 'var(--muted)');
+    const fitLbl = m.fit_tier === 'fits' ? 'FITS ✓' : (m.fit_tier === 'tight' ? 'TIGHT' : 'STUDIO');
     return `<div class="m-row">
       <div class="m-top">
         <a class="m-id mono" href="https://huggingface.co/${m.id}" target="_blank">${m.id}</a>
-        <span class="m-meta mono">${m.quant} · ~${(m.est_ram_mb/1000).toFixed(1)} GB · ${m.downloads} dl</span>
+        <span class="m-meta mono"><span style="color:${fitCol};font-weight:700">${fitLbl}</span> · ${m.quant} · ~${(m.est_ram_mb/1000).toFixed(1)} GB · ${m.downloads} dl</span>
       </div>
       <div class="m-role">${m.role}</div>
       <div class="m-cmd mono"><span>${cmd}</span><button class="copy-btn" onclick="navigator.clipboard?.writeText('${cmd}')">copy</button></div>
     </div>`;
   }).join('');
 }
+
+function drawMandala(posHex, negHex) {
+  const svg = document.getElementById('mandalaSvg');
+  if (!svg) return;
+  const pos = BigInt(posHex || '0x5555555555555555');
+  const neg = BigInt(negHex || '0xaaaaaaaaaaaaaaaa');
+  let out = '<circle cx="32" cy="32" r="29" fill="#080d11" stroke="#1d313e" stroke-width="1"/>';
+  for (let i = 0; i < 64; i++) {
+    const bit = 1n << BigInt(i);
+    const col = (pos & bit) !== 0n ? '#4ecdc4' : ((neg & bit) !== 0n ? '#f39c12' : '#1d313e');
+    const ang = (i / 64) * Math.PI * 2;
+    const x1 = (32 + Math.cos(ang) * 14).toFixed(1), y1 = (32 + Math.sin(ang) * 14).toFixed(1);
+    const x2 = (32 + Math.cos(ang) * 27).toFixed(1), y2 = (32 + Math.sin(ang) * 27).toFixed(1);
+    out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="1.3"/>`;
+  }
+  svg.innerHTML = out;
+}
+drawMandala();
+
+document.getElementById('councilBtn')?.addEventListener('click', async () => {
+  const inp = document.getElementById('chatIn');
+  const msg = inp.value.trim() || 'How should I prioritize my day clearly?';
+  inp.value = '';
+  const log = document.getElementById('chatLog');
+  log.insertAdjacentHTML('beforeend', `<div class="msg user"></div>`);
+  log.lastElementChild.textContent = '[Council] ' + msg;
+  const r = await fetch('/api/council', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message: msg })
+  });
+  const d = await r.json();
+  drawMandala(d.mandala_pos, d.mandala_neg);
+  document.getElementById('councilMeta').textContent =
+    `J_IG=${d.info_gain_q16} (${d.epistemic_mode}) · pos=${d.mandala_pos.slice(0,10)} · 0 B cloud`;
+  for (const v of (d.voices || [])) {
+    log.insertAdjacentHTML('beforeend', `<div class="msg kin ${d.crisis_support ? 'crisis' : ''}"></div>`);
+    log.lastElementChild.textContent = v.text;
+  }
+  log.scrollTop = log.scrollHeight;
+});
+
+document.getElementById('saveJournalBtn')?.addEventListener('click', async () => {
+  const inp = document.getElementById('chatIn');
+  const text = inp.value.trim(); if (!text) return;
+  const r = await fetch('/api/journal', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ lane: activeLane, text })
+  });
+  const d = await r.json();
+  document.getElementById('councilMeta').textContent =
+    `MEM8 saved locally (seal=${d.seal}, 0 B cloud)`;
+});
 
 document.getElementById('chatTabs').addEventListener('click', e => {
   const b = e.target.closest('.tab'); if (!b) return;

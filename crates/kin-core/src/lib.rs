@@ -333,9 +333,130 @@ pub const fn lane_system_prompt(lane: CompanionLane) -> &'static str {
     }
 }
 
+/// `hf-mac`-inspired exact integer RAM fit classification (`FP_OPS = 0`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RamFitTier {
+    Fits,
+    Tight,
+    Studio,
+}
+
+impl RamFitTier {
+    #[inline]
+    #[must_use]
+    pub const fn slug(self) -> &'static str {
+        match self {
+            Self::Fits => "fits",
+            Self::Tight => "tight",
+            Self::Studio => "studio",
+        }
+    }
+}
+
+/// Classify whether a model (`est_ram_mb`) fits comfortably on `host_ram_gb` (`FP_OPS = 0`).
+#[inline]
+#[must_use]
+pub const fn classify_ram_fit(est_ram_mb: u32, host_ram_gb: u64) -> RamFitTier {
+    let host_mb = host_ram_gb.saturating_mul(1024);
+    let need = est_ram_mb as u64;
+    if host_mb == 0 {
+        return RamFitTier::Tight;
+    }
+    if need.saturating_mul(5) <= host_mb.saturating_mul(3) {
+        RamFitTier::Fits
+    } else if need.saturating_mul(5) <= host_mb.saturating_mul(4) {
+        RamFitTier::Tight
+    } else {
+        RamFitTier::Studio
+    }
+}
+
+/// `dyad-mapping` Council ("Vének Tanácsa") 3-voice companion resonance.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CouncilVoice {
+    ColdReasoner, // Unit A: critical thinking, stress-tests assumptions
+    HotExplorer,  // Unit B: creative reframing, novel possibilities
+    CalmListener, // Unit C: grounded emotional clarity, reflective mirror
+}
+
+impl CouncilVoice {
+    #[inline]
+    #[must_use]
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::ColdReasoner => "Unit A · Cold Reasoner",
+            Self::HotExplorer => "Unit B · Hot Explorer",
+            Self::CalmListener => "Unit C · Calm Listener",
+        }
+    }
+}
+
+/// `m4nd4l0r4`-inspired 64-petal balanced-ternary optical salience masks (`pos_mask`, `neg_mask`, `FP_OPS = 0`).
+/// Mutually exclusive (`pos_mask & neg_mask == 0`), deterministically derived from input bytes.
+#[inline]
+#[must_use]
+pub const fn mandala_64_masks(bytes: &[u8]) -> (u64, u64) {
+    let h1 = fnv1a_64(bytes);
+    let h2 = h1.rotate_left(23).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+    let pos = h1 & !h2;
+    let neg = h2 & !h1;
+    (pos, neg)
+}
+
+/// `Information-Gain-Sampler` + `AutoTemp` integer epistemic objective (`J_IG = IG - C` in Q16, `FP_OPS = 0`).
+/// Positive `J_IG` recommends a Socratic clarifying question; non-positive recommends direct action.
+#[inline]
+#[must_use]
+pub const fn info_gain_q16(text_bytes: &[u8]) -> i32 {
+    let len = text_bytes.len() as i32;
+    let mut q_marks: i32 = 0;
+    let mut i = 0usize;
+    while i < text_bytes.len() {
+        if text_bytes[i] == b'?' {
+            q_marks += 1;
+        }
+        i += 1;
+    }
+    // Higher novelty when short/ambiguous or multi-question; lower cost when concise
+    let ig = (q_marks * 16_384) + if len < 48 { 24_576 } else { 8_192 };
+    let raw_cost = len * 128;
+    let cost = if len > 160 || raw_cost > 24_576 {
+        24_576
+    } else {
+        raw_cost
+    };
+    ig - cost
+}
+
+/// `smart-tree` MEM8 + `llm-belie-fs` local journal wave seal (`0x62` high byte, `FP_OPS = 0`).
+#[inline]
+#[must_use]
+pub const fn seal_mem8_journal(epoch_s: u64, lane: CompanionLane, text: &[u8]) -> u64 {
+    let mut h = fnv1a_64(text);
+    h ^= epoch_s.wrapping_mul(0x9E37_79B9_7F4A_7C15);
+    h ^= lane.slug().len() as u64;
+    h = h.wrapping_mul(0x0100_0000_01b3);
+    ((PHX_SEAL_BYTE as u64) << 56) | (h & 0x00FF_FFFF_FFFF_FFFF)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn hf_mac_ram_fit_mandala_and_info_gain_work_zero_float() {
+        assert_eq!(classify_ram_fit(4_800, 64), RamFitTier::Fits);
+        assert_eq!(classify_ram_fit(12_000, 16), RamFitTier::Tight);
+        assert_eq!(classify_ram_fit(64_000, 16), RamFitTier::Studio);
+
+        let (p, n) = mandala_64_masks(b"attention is all we need");
+        assert_eq!(p & n, 0);
+        assert!((p | n) != 0);
+
+        assert!(info_gain_q16(b"Why?") > 0);
+        let seal = seal_mem8_journal(1_795_969_800, CompanionLane::EverydayClarity, b"breathe");
+        assert_eq!((seal >> 56) as u8, PHX_SEAL_BYTE);
+    }
 
     #[test]
     fn unified_catalog_covers_both_namespaces_and_all_four_lanes() {
